@@ -1,33 +1,29 @@
-const { randomBytes, scrypt: scryptCallback, timingSafeEqual } = require('node:crypto');
+import { describe, it, expect } from 'vitest';
+const { hashPassword, verifyPassword } = require('../../../services/memberCredential.service');
 
-const KEY_LENGTH = 64;
+describe('memberCredential.service', () => {
+    it('hashPassword menghasilkan format scrypt$salt$key tanpa menyimpan password asli', async () => {
+        const hash = await hashPassword('password-aman-123');
 
-function deriveKey(password, salt) {
-    return new Promise((resolve, reject) => {
-        scryptCallback(password, salt, KEY_LENGTH, (error, key) => {
-            if (error) return reject(error);
-            return resolve(key);
-        });
+        expect(hash).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
+        expect(hash).not.toContain('password-aman-123');
     });
-}
 
-async function hashPassword(password) {
-    const salt = randomBytes(16);
-    const key = await deriveKey(password, salt);
-    return `scrypt$${salt.toString('hex')}$${key.toString('hex')}`;
-}
+    it('hashPassword memakai salt acak sehingga hash selalu berbeda', async () => {
+        expect(await hashPassword('password-aman-123')).not.toBe(await hashPassword('password-aman-123'));
+    });
 
-async function verifyPassword(password, encodedHash) {
-    if (typeof encodedHash !== 'string') return false;
-    const [algorithm, saltHex, keyHex] = encodedHash.split('$');
-    if (algorithm !== 'scrypt' || !saltHex || !keyHex) return false;
+    it('verifyPassword menerima password yang benar dan menolak yang salah', async () => {
+        const hash = await hashPassword('password-aman-123');
 
-    const salt = Buffer.from(saltHex, 'hex');
-    const expectedKey = Buffer.from(keyHex, 'hex');
-    if (salt.length !== 16 || expectedKey.length !== KEY_LENGTH) return false;
+        expect(await verifyPassword('password-aman-123', hash)).toBe(true);
+        expect(await verifyPassword('password-salah-123', hash)).toBe(false);
+    });
 
-    const actualKey = await deriveKey(password, salt);
-    return timingSafeEqual(actualKey, expectedKey);
-}
-
-module.exports = { hashPassword, verifyPassword };
+    it('verifyPassword menolak hash yang rusak atau bukan scrypt', async () => {
+        expect(await verifyPassword('apa saja', undefined)).toBe(false);
+        expect(await verifyPassword('apa saja', 'bcrypt$abc$def')).toBe(false);
+        expect(await verifyPassword('apa saja', 'scrypt$abcd$ef')).toBe(false);
+        expect(await verifyPassword('apa saja', 'scrypt$')).toBe(false);
+    });
+});
