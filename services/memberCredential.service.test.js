@@ -27,3 +27,4 @@ describe('memberCredential.service', () => {
         expect(await verifyPassword('apa saja', 'scrypt$')).toBe(false);
     });
 });
+
