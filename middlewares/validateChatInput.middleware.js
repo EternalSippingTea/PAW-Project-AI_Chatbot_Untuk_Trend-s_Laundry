@@ -1,8 +1,12 @@
+const { sanitizeText } = require('../utils/sanitize');
+
 const MAX_MESSAGE_LENGTH = 1000;
 
 module.exports = (req, res, next) => {
-    const message = req.body && req.body.message;
-    if (typeof message !== 'string' || !message.trim()) {
+    // Tag HTML tidak dihapus: pesan hanya diteruskan ke Gemini dan ditampilkan
+    // kembali dengan textContent, jadi pengguna tetap boleh bertanya tentang "<b>".
+    const message = sanitizeText(req.body && req.body.message, { multiline: true });
+    if (typeof message !== 'string' || !message) {
         return res.status(400).json({
             success: false,
             error: 'Pesan tidak boleh kosong.'
@@ -15,6 +19,6 @@ module.exports = (req, res, next) => {
         });
     }
 
-    req.body.message = message.trim();
+    req.body.message = message;
     return next();
 };
