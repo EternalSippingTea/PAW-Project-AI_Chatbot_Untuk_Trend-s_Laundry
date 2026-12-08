@@ -1,164 +1,110 @@
+import { describe, it, expect, vi } from 'vitest';
 const {
-    normalizeIndonesianPhone,
-    isValidIndonesianPhone
-} = require('../utils/phoneNumber');
-const { sanitizeText } = require('../utils/sanitize');
+    validateCreatePesanan,
+    validateUpdatePesanan
+} = require('../../../middlewares/validatePesananInput.middleware');
+const { createResponse } = require('../../setup/mock-response');
 
-const STATUS_PESANAN = [
-    'Antrian Masuk',
-    'Sedang Dicuci',
-    'Sedang Disetrika',
-    'Siap Diambil',
-    'Pesanan Sudah Diambil',
-    'Diterima'
-];
-
-const FIELD_LIMITS = {
-    nama_pelanggan: 100,
-    nomor_hp: 20,
-    alamat: 500,
-    layanan: 100,
-    catatan: 1000
-};
-
-const MAX_WEIGHT_KG = 999999.99;
-
-// Kolom terstruktur hanya dirapikan spasinya (markup tetap ditolak oleh
-// validasi whitelist), sedangkan kolom teks bebas juga dibersihkan dari tag HTML.
-const SANITIZE_OPTIONS = {
-    nama_pelanggan: {},
-    nomor_hp: {},
-    alamat: { stripTags: true },
-    layanan: {},
-    catatan: { multiline: true, stripTags: true }
-};
-
-function isObject(value) {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function validateFields(body, partial) {
-    const errors = {};
-    const values = {};
-    const requiredFields = ['nama_pelanggan', 'nomor_hp', 'alamat', 'layanan'];
-    const fields = [...requiredFields, 'catatan'];
-
-    for (const field of fields) {
-        const present = Object.prototype.hasOwnProperty.call(body, field);
-        if (partial && !present) continue;
-
-        const value = body[field];
-        if (field === 'catatan' && !present && !partial) {
-            values[field] = '';
-            continue;
-        }
-
-        if (typeof value !== 'string') {
-            errors[field] = 'Kolom ini wajib diisi.';
-            continue;
-        }
-
-        const sanitized = sanitizeText(value, SANITIZE_OPTIONS[field]);
-        const normalized = field === 'nomor_hp'
-            ? normalizeIndonesianPhone(sanitized)
-            : sanitized;
-
-        if (!normalized && requiredFields.includes(field)) {
-            errors[field] = 'Kolom ini wajib diisi.';
-            continue;
-        }
-        if (normalized.length > FIELD_LIMITS[field]) {
-            errors[field] = `Maksimal ${FIELD_LIMITS[field]} karakter.`;
-            continue;
-        }
-        if (field === 'nama_pelanggan') {
-            if (normalized.length < 2) {
-                errors[field] = 'Nama minimal 2 karakter.';
-                continue;
+describe('validateCreatePesanan', () => {
+    it('memvalidasi dan menormalisasi data pesanan pelanggan', () => {
+        const req = {
+            body: {
+                nama_pelanggan: '  Farhan  ',
+                nomor_hp: '+62 812-3456-7890',
+                alamat: '  Jalan Melati No. 5  ',
+                layanan: '  Cuci Kering  '
             }
-            if (/\d/.test(normalized)) {
-                errors[field] = 'Nama pelanggan tidak boleh mengandung angka.';
-                continue;
+        };
+        const res = createResponse();
+        const next = vi.fn();
+
+        validateCreatePesanan(req, res, next);
+
+        expect(next).toHaveBeenCalledOnce();
+        expect(res.statusCode).toBeNull();
+        expect(req.body).toEqual({
+            nama_pelanggan: 'Farhan',
+            nomor_hp: '+6281234567890',
+            alamat: 'Jalan Melati No. 5',
+            layanan: 'Cuci Kering',
+            catatan: ''
+        });
+    });
+
+    it('menolak nama, nomor HP, alamat, atau layanan yang tidak valid', () => {
+        const req = {
+            body: { nama_pelanggan: 'A', nomor_hp: '12345', alamat: 'Jln', layanan: '' }
+        };
+        const res = createResponse();
+        const next = vi.fn();
+
+        validateCreatePesanan(req, res, next);
+
+        expect(res.statusCode).toBe(400);
+        expect(next).not.toHaveBeenCalled();
+        expect(res.body.fields).toHaveProperty('nama_pelanggan');
+        expect(res.body.fields).toHaveProperty('nomor_hp');
+        expect(res.body.fields).toHaveProperty('alamat');
+        expect(res.body.fields).toHaveProperty('layanan');
+    });
+
+    it('membuang berat_kg yang dikirim pelanggan', () => {
+        const req = {
+            body: {
+                nama_pelanggan: 'Farhan',
+                nomor_hp: '08123456789',
+                alamat: 'Jalan Melati No. 5',
+                layanan: 'Cuci Kering',
+                berat_kg: 3
             }
-            if (!/^[a-zA-ZÀ-ž\s.'-]+$/.test(normalized)) {
-                errors[field] = 'Nama pelanggan hanya boleh berisi huruf, spasi, dan titik.';
-                continue;
-            }
-        }
-        if (field === 'nomor_hp' && normalized && !isValidIndonesianPhone(normalized)) {
-            errors[field] = 'Masukkan nomor HP Indonesia yang valid, contoh 08123456789.';
-            continue;
-        }
-        if (field === 'alamat' && normalized.length < 5) {
-            errors[field] = 'Alamat minimal 5 karakter.';
-            continue;
-        }
+        };
 
-        values[field] = normalized;
-    }
+        validateCreatePesanan(req, createResponse(), vi.fn());
 
-    if (Object.prototype.hasOwnProperty.call(body, 'status')) {
-        if (typeof body.status !== 'string' || !STATUS_PESANAN.includes(body.status.trim())) {
-            errors.status = 'Pilih status pesanan yang tersedia.';
-        } else {
-            values.status = body.status.trim();
-        }
-    }
+        expect(req.body).not.toHaveProperty('berat_kg');
+    });
+});
 
-    if (partial && Object.prototype.hasOwnProperty.call(body, 'berat_kg')) {
-        const rawWeight = body.berat_kg;
-        if (rawWeight === null || rawWeight === '') {
-            values.berat_kg = null;
-        } else {
-            const weightText = typeof rawWeight === 'number'
-                ? String(rawWeight)
-                : typeof rawWeight === 'string'
-                    ? rawWeight.trim()
-                    : '';
-            const weight = Number(weightText);
-            if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(weightText)
-                || !Number.isFinite(weight)
-                || weight <= 0
-                || weight > MAX_WEIGHT_KG) {
-                errors.berat_kg = 'Berat harus lebih dari 0 dan maksimal 2 angka desimal.';
-            } else {
-                values.berat_kg = weightText;
-            }
-        }
-    }
+describe('validateUpdatePesanan', () => {
+    it('mendukung pembaruan status parsial', () => {
+        const req = { body: { status: 'Sedang Dicuci', catatan: '' } };
+        const next = vi.fn();
 
-    if (partial && Object.keys(values).length === 0 && Object.keys(errors).length === 0) {
-        errors._ = 'Tidak ada data pesanan untuk diperbarui.';
-    }
+        validateUpdatePesanan(req, createResponse(), next);
 
-    return { errors, values };
-}
+        expect(next).toHaveBeenCalledOnce();
+        expect(req.body).toEqual({ catatan: '', status: 'Sedang Dicuci' });
+    });
 
-function createValidator(partial) {
-    return (req, res, next) => {
-        if (!isObject(req.body)) {
-            return res.status(400).json({
-                success: false,
-                error: 'Data pesanan tidak valid.',
-                fields: { _: 'Kirim data pesanan dalam format JSON.' }
-            });
-        }
+    it('menolak status yang tidak dikenal', () => {
+        const res = createResponse();
 
-        const { errors, values } = validateFields(req.body, partial);
-        if (Object.keys(errors).length > 0) {
-            return res.status(400).json({
-                success: false,
-                error: 'Periksa kembali data pesanan.',
-                fields: errors
-            });
-        }
+        validateUpdatePesanan({ body: { status: 'Status lain' } }, res, vi.fn());
 
-        req.body = values;
-        return next();
-    };
-}
+        expect(res.statusCode).toBe(400);
+        expect(res.body.fields).toHaveProperty('status');
+    });
 
-module.exports = {
-    validateCreatePesanan: createValidator(false),
-    validateUpdatePesanan: createValidator(true)
-};
+    it('menerima berat valid dan mengosongkan berat dengan null', () => {
+        const validReq = { body: { berat_kg: 2.5 } };
+        const next = vi.fn();
+        validateUpdatePesanan(validReq, createResponse(), next);
+        expect(next).toHaveBeenCalledOnce();
+        expect(validReq.body).toEqual({ berat_kg: '2.5' });
+
+        const clearReq = { body: { berat_kg: null } };
+        const clearRes = createResponse();
+        validateUpdatePesanan(clearReq, clearRes, vi.fn());
+        expect(clearRes.statusCode).toBeNull();
+        expect(clearReq.body).toEqual({ berat_kg: null });
+    });
+
+    it('menolak berat 0 kg', () => {
+        const res = createResponse();
+
+        validateUpdatePesanan({ body: { berat_kg: 0 } }, res, vi.fn());
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.fields).toHaveProperty('berat_kg');
+    });
+});

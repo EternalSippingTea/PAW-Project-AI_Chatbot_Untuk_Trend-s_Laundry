@@ -1,85 +1,96 @@
-const {
-    normalizeIndonesianPhone,
-    isValidIndonesianPhone
-} = require('../utils/phoneNumber');
-const { sanitizeText } = require('../utils/sanitize');
+import { describe, it, expect, vi } from 'vitest';
+const { validateRegister, validateLogin } = require('../../../middlewares/validateMemberInput.middleware');
+const { createResponse } = require('../../setup/mock-response');
+const { registerPayload, loginPayload } = require('../../fixtures/members');
 
-const PASSWORD_MIN_LENGTH = 12;
-const PASSWORD_MAX_LENGTH = 200;
+describe('validateRegister', () => {
+    it('menormalisasi data dan membuang konfirmasi_password', () => {
+        const req = {
+            body: { ...registerPayload, nama: '  Farhan  ', nomor_hp: ' 0812-3456-789 ', alamat: '  Jalan Melati No. 5 ' }
+        };
+        const next = vi.fn();
 
-function isObject(value) {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+        validateRegister(req, createResponse(), next);
 
-function sendInvalid(res, fields) {
-    return res.status(400).json({
-        success: false,
-        error: 'Periksa kembali data akun.',
-        fields
+        expect(next).toHaveBeenCalledOnce();
+        expect(req.body).toEqual({
+            nama: 'Farhan',
+            nomor_hp: '08123456789',
+            alamat: 'Jalan Melati No. 5',
+            password: registerPayload.password
+        });
     });
-}
 
-function validateRegister(req, res, next) {
-    if (!isObject(req.body)) {
-        return sendInvalid(res, { _: 'Kirim data dalam format JSON.' });
-    }
+    it('menolak body yang bukan objek JSON', () => {
+        const res = createResponse();
 
-    const nama = typeof req.body.nama === 'string' ? sanitizeText(req.body.nama) : '';
-    const nomorHp = typeof req.body.nomor_hp === 'string'
-        ? normalizeIndonesianPhone(sanitizeText(req.body.nomor_hp))
-        : '';
-    const alamat = typeof req.body.alamat === 'string'
-        ? sanitizeText(req.body.alamat, { stripTags: true })
-        : '';
-    const password = req.body.password;
-    const konfirmasi = req.body.konfirmasi_password;
-    const fields = {};
+        validateRegister({ body: ['bukan', 'objek'] }, res, vi.fn());
 
-    if (nama.length < 2 || nama.length > 100) {
-        fields.nama = 'Nama wajib diisi (2–100 karakter).';
-    } else if (/\d/.test(nama)) {
-        fields.nama = 'Nama tidak boleh mengandung angka.';
-    } else if (!/^[a-zA-ZÀ-ž\s.'-]+$/.test(nama)) {
-        fields.nama = 'Nama hanya boleh berisi huruf, spasi, dan titik.';
-    }
-    if (!isValidIndonesianPhone(nomorHp) || nomorHp.length > 20) {
-        fields.nomor_hp = 'Masukkan nomor HP Indonesia yang valid, contoh 08123456789.';
-    }
-    if (alamat.length < 5 || alamat.length > 500) {
-        fields.alamat = 'Alamat wajib diisi (5–500 karakter).';
-    }
-    if (typeof password !== 'string' || password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
-        fields.password = `Password harus ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} karakter.`;
-    }
-    if (typeof konfirmasi !== 'string' || konfirmasi !== password) {
-        fields.konfirmasi_password = 'Konfirmasi password tidak sama.';
-    }
-    if (Object.keys(fields).length > 0) return sendInvalid(res, fields);
+        expect(res.statusCode).toBe(400);
+        expect(res.body.fields).toHaveProperty('_');
+    });
 
-    req.body = { nama, nomor_hp: nomorHp, alamat, password };
-    return next();
-}
+    it('menolak semua field yang tidak valid sekaligus', () => {
+        const res = createResponse();
+        const next = vi.fn();
 
-function validateLogin(req, res, next) {
-    if (!isObject(req.body)) {
-        return sendInvalid(res, { _: 'Kirim data dalam format JSON.' });
-    }
+        validateRegister({
+            body: { nama: 'A', nomor_hp: '12345', alamat: 'Jl', password: 'pendek', konfirmasi_password: 'lain' }
+        }, res, next);
 
-    const nomorHp = typeof req.body.nomor_hp === 'string'
-        ? normalizeIndonesianPhone(sanitizeText(req.body.nomor_hp))
-        : '';
-    const password = req.body.password;
-    const fields = {};
-    if (!isValidIndonesianPhone(nomorHp) || nomorHp.length > 20) {
-        fields.nomor_hp = 'Masukkan nomor HP Indonesia yang valid.';
-    }
-    if (typeof password !== 'string' || !password || password.length > PASSWORD_MAX_LENGTH) {
-        fields.password = 'Password wajib diisi.';
-    }
-    if (Object.keys(fields).length > 0) return sendInvalid(res, fields);
+        expect(res.statusCode).toBe(400);
+        expect(next).not.toHaveBeenCalled();
+        expect(Object.keys(res.body.fields)).toEqual(
+            expect.arrayContaining(['nama', 'nomor_hp', 'alamat', 'password', 'konfirmasi_password'])
+        );
+    });
 
-    req.body = { nomor_hp: nomorHp, password };
-    return next();
-}
+    it('menolak nama yang mengandung angka atau simbol', () => {
+        const withDigit = createResponse();
+        validateRegister({ body: { ...registerPayload, nama: 'Farhan 2' } }, withDigit, vi.fn());
+        expect(withDigit.body.fields.nama).toMatch(/angka/);
 
-module.exports = { validateRegister, validateLogin };
+        const withSymbol = createResponse();
+        validateRegister({ body: { ...registerPayload, nama: 'Farhan@#' } }, withSymbol, vi.fn());
+        expect(withSymbol.body.fields.nama).toMatch(/huruf/);
+    });
+
+    it('menolak konfirmasi password yang berbeda', () => {
+        const res = createResponse();
+
+        validateRegister({ body: { ...registerPayload, konfirmasi_password: 'password-lain-123' } }, res, vi.fn());
+
+        expect(res.statusCode).toBe(400);
+        expect(Object.keys(res.body.fields)).toEqual(['konfirmasi_password']);
+    });
+});
+
+describe('validateLogin', () => {
+    it('meneruskan nomor HP yang sudah dinormalisasi', () => {
+        const req = { body: { ...loginPayload, nomor_hp: '0812 3456 789' } };
+        const next = vi.fn();
+
+        validateLogin(req, createResponse(), next);
+
+        expect(next).toHaveBeenCalledOnce();
+        expect(req.body).toEqual({ nomor_hp: '08123456789', password: loginPayload.password });
+    });
+
+    it('menolak nomor HP tidak valid dan password kosong', () => {
+        const res = createResponse();
+
+        validateLogin({ body: { nomor_hp: 'abc', password: '' } }, res, vi.fn());
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.fields).toHaveProperty('nomor_hp');
+        expect(res.body.fields).toHaveProperty('password');
+    });
+
+    it('menolak body yang bukan objek JSON', () => {
+        const res = createResponse();
+
+        validateLogin({ body: null }, res, vi.fn());
+
+        expect(res.statusCode).toBe(400);
+    });
+});
