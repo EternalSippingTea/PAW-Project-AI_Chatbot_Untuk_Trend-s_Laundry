@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+ import { describe, it, expect, vi } from 'vitest';
 const toPlainObject = require('../../../utils/toPlainObject');
 
 describe('utils/toPlainObject', () => {
