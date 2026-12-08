@@ -5,6 +5,7 @@ const session = require('express-session');
 const config = require('./config');
 const { sequelize } = require('./models');
 const logger = require('./middlewares/logger.js');
+const securityHeaders = require('./middlewares/securityHeaders.middleware.js');
 const routes = require('./routes/index.js');
 
 const app = express();
@@ -22,10 +23,12 @@ if (!config.SESSION_SECRET) {
     console.warn('SESSION_SECRET belum diatur; sesi admin development hanya berlaku selama proses berjalan.');
 }
 
+app.disable('x-powered-by');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-app.use(express.json());
+app.use(securityHeaders);
+app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(session({
     name: 'trendslaundry.sid',
