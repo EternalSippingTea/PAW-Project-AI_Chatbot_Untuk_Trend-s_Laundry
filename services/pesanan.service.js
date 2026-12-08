@@ -1,9 +1,61 @@
+const { Op } = require('sequelize');
 const { Pesanan } = require('../models');
 const toPlainObject = require('../utils/toPlainObject');
+const { escapeLikePattern } = require('../utils/likePattern');
+
+const contains = value => ({ [Op.iLike]: `%${escapeLikePattern(value)}%` });
+const startsWith = value => ({ [Op.iLike]: `${escapeLikePattern(value)}%` });
+
+// Nomor HP bisa tersimpan sebagai 0812..., 62812..., atau +62812..., jadi
+// awalan yang diketik admin dicocokkan dengan ketiga bentuk tersebut.
+function phonePrefixes(digits) {
+    const local = digits.replace(/^(?:\+?62|0)/, '');
+    if (local === digits.replace(/^\+/, '')) return [digits];
+    return [`0${local}`, `62${local}`, `+62${local}`];
+}
+
+// Kondisi pencarian untuk satu kata:
+// - "TLK-5114" / "tlk5114" → hanya kode invoice
+// - angka saja ("5114", "0812") → nomor invoice, atau AWALAN nomor HP.
+//   Bukan "mengandung", karena angka pendek seperti "5" hampir pasti ada di
+//   tengah setiap nomor HP sehingga semua pesanan ikut cocok.
+// - teks lain ("rizki") → nama pelanggan atau kode invoice
+function wordCondition(word) {
+    const invoice = /^tlk-?(\d*)$/i.exec(word);
+    if (invoice) return { kode_invoice: contains(`TLK-${invoice[1]}`) };
+
+    if (/^\+?\d+$/.test(word)) {
+        return {
+            [Op.or]: [
+                { kode_invoice: contains(word.replace(/^\+/, '')) },
+                ...phonePrefixes(word).map(prefix => ({ nomor_hp: startsWith(prefix) }))
+            ]
+        };
+    }
+
+    return { [Op.or]: [{ nama_pelanggan: contains(word) }, { kode_invoice: contains(word) }] };
+}
 
 module.exports = {
     getAll: async () => {
         const orders = await Pesanan.findAll({ order: [['kode_invoice', 'DESC']] });
+        return orders.map(toPlainObject);
+    },
+    // Pencarian pesanan untuk admin berdasarkan invoice, nama pelanggan, atau
+    // awalan nomor HP. Setiap kata harus cocok (urutan bebas), misalnya
+    // "5114", "TLK-5114", "rizki", atau "rizki 0812".
+    //
+    // Query dibangun dengan operator Sequelize, bukan string SQL yang dirangkai
+    // manual. Nilai kata kunci di-escape oleh Sequelize sehingga payload seperti
+    // `' OR '1'='1` diperlakukan sebagai teks biasa dan tidak membocorkan data
+    // pelanggan lain.
+    search: async (keyword) => {
+        const words = keyword.split(/\s+/).filter(Boolean).slice(0, 10);
+        if (words.length === 0) return module.exports.getAll();
+        const orders = await Pesanan.findAll({
+            where: { [Op.and]: words.map(wordCondition) },
+            order: [['kode_invoice', 'DESC']]
+        });
         return orders.map(toPlainObject);
     },
     getByKodeInvoice: async (kode) => {
