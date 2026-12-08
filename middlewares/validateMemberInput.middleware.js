@@ -2,6 +2,7 @@ const {
     normalizeIndonesianPhone,
     isValidIndonesianPhone
 } = require('../utils/phoneNumber');
+const { sanitizeText } = require('../utils/sanitize');
 
 const PASSWORD_MIN_LENGTH = 12;
 const PASSWORD_MAX_LENGTH = 200;
@@ -23,11 +24,13 @@ function validateRegister(req, res, next) {
         return sendInvalid(res, { _: 'Kirim data dalam format JSON.' });
     }
 
-    const nama = typeof req.body.nama === 'string' ? req.body.nama.trim() : '';
+    const nama = typeof req.body.nama === 'string' ? sanitizeText(req.body.nama) : '';
     const nomorHp = typeof req.body.nomor_hp === 'string'
-        ? normalizeIndonesianPhone(req.body.nomor_hp.trim())
+        ? normalizeIndonesianPhone(sanitizeText(req.body.nomor_hp))
         : '';
-    const alamat = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : '';
+    const alamat = typeof req.body.alamat === 'string'
+        ? sanitizeText(req.body.alamat, { stripTags: true })
+        : '';
     const password = req.body.password;
     const konfirmasi = req.body.konfirmasi_password;
     const fields = {};
@@ -63,7 +66,7 @@ function validateLogin(req, res, next) {
     }
 
     const nomorHp = typeof req.body.nomor_hp === 'string'
-        ? normalizeIndonesianPhone(req.body.nomor_hp.trim())
+        ? normalizeIndonesianPhone(sanitizeText(req.body.nomor_hp))
         : '';
     const password = req.body.password;
     const fields = {};
