@@ -174,12 +174,37 @@ async function loadProducts() {
     }
 }
 
+let latestOrderRequest = 0;
+
 async function loadOrders() {
+    // Kata kunci dibaca dari kolom pencarian agar filter tetap berlaku saat
+    // tabel dimuat ulang setelah simpan, ubah status, atau hapus pesanan.
+    const searchInput = document.getElementById('order-search');
+    const keyword = searchInput ? searchInput.value.trim() : '';
+    const searchInfo = document.getElementById('order-search-info');
+    // Saat mengetik cepat, respons lama bisa datang belakangan; abaikan respons
+    // yang bukan milik permintaan terbaru.
+    const requestId = ++latestOrderRequest;
     try {
-        const orders = await requestJson('/api/pesanan');
+        const url = keyword ? `/api/pesanan?q=${encodeURIComponent(keyword)}` : '/api/pesanan';
+        const orders = await requestJson(url);
+        if (requestId !== latestOrderRequest) return;
         if (!Array.isArray(orders)) throw new Error('Data pesanan tidak valid.');
+        // Kata kunci ditampilkan kembali dengan textContent, sehingga payload
+        // seperti <script>...</script> muncul sebagai teks dan tidak dieksekusi.
+        if (searchInfo) {
+            searchInfo.textContent = keyword
+                ? `${orders.length} pesanan cocok dengan "${keyword}"`
+                : '';
+        }
         const tbody = document.getElementById('admin-tabel-pesanan');
         tbody.innerHTML = '';
+        if (orders.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">${
+                keyword ? 'Tidak ada pesanan yang cocok dengan pencarian.' : 'Belum ada pesanan.'
+            }</td></tr>`;
+            return;
+        }
 
         orders.forEach(order => {
             const status = String(order.status || '').trim();
@@ -231,9 +256,26 @@ async function loadOrders() {
             tbody.appendChild(row);
         });
     } catch (error) {
+        if (requestId !== latestOrderRequest) return;
         handleAdminError(error);
     }
 }
+
+const orderSearchInput = document.getElementById('order-search');
+let orderSearchTimer;
+
+// Cari otomatis saat mengetik (jeda 300 ms) dan kembalikan daftar lengkap saat
+// kolom dikosongkan, termasuk lewat tombol ✕ bawaan input type="search".
+orderSearchInput.addEventListener('input', () => {
+    clearTimeout(orderSearchTimer);
+    orderSearchTimer = setTimeout(loadOrders, 300);
+});
+
+document.getElementById('order-search-form').addEventListener('submit', event => {
+    event.preventDefault();
+    clearTimeout(orderSearchTimer);
+    loadOrders();
+});
 
 async function loadMembers() {
     try {
