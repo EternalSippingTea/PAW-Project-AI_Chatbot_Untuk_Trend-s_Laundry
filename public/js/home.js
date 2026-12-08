@@ -1,168 +1,183 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-const request = require('supertest');
-const config = require('../../../config');
-const produkService = require('../../../services/produk.service');
-const pesananService = require('../../../services/pesanan.service');
-const memberService = require('../../../services/member.service');
-const { app } = require('../../../app');
-const { admin, registerPayload } = require('../../fixtures/members');
-const { newProdukPayload } = require('../../fixtures/produk');
-const { pesananRow } = require('../../fixtures/pesanan');
+const serviceList = document.getElementById('home-service-list');
+const chatMessages = document.getElementById('chat-messages');
 
-describe('Week 12 — validasi input server-side', () => {
-    const original = {};
-    let createProduk;
-    let updatePesanan;
-    let createMember;
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
 
-    beforeEach(() => {
-        original.username = config.ADMIN_USERNAME;
-        original.password = config.ADMIN_PASSWORD;
-        config.ADMIN_USERNAME = admin.username;
-        config.ADMIN_PASSWORD = admin.password;
+function getServiceIcon(name) {
+    const lower = (name || '').toLowerCase();
+    if (lower.includes('kilat') || lower.includes('express')) return 'fa-solid fa-bolt';
+    if (lower.includes('setrika')) return 'fa-solid fa-temperature-high';
+    if (lower.includes('kering')) return 'fa-solid fa-wind';
+    if (lower.includes('sepatu')) return 'fa-solid fa-shoe-prints';
+    if (lower.includes('selimut') || lower.includes('bed')) return 'fa-solid fa-bed';
+    if (lower.includes('jas') || lower.includes('formal')) return 'fa-solid fa-user-tie';
+    return 'fa-solid fa-shirt';
+}
 
-        createProduk = vi.spyOn(produkService, 'create').mockImplementation(async data => ({ id: 1, ...data }));
-        vi.spyOn(produkService, 'getById').mockResolvedValue(undefined);
-        vi.spyOn(produkService, 'getAll').mockResolvedValue([{ nama: 'Cuci Kering', estimasi: '2 hari' }]);
-        updatePesanan = vi.spyOn(pesananService, 'update').mockResolvedValue(pesananRow);
-        vi.spyOn(pesananService, 'getByKodeInvoice').mockResolvedValue(null);
-        vi.spyOn(memberService, 'getByPhone').mockResolvedValue(null);
-        createMember = vi.spyOn(memberService, 'create').mockImplementation(async data => ({ id: 1, ...data }));
-    });
+async function loadServices() {
+    try {
+        const response = await fetch('/api/produk');
+        if (!response.ok) throw new Error('Daftar layanan belum dapat dimuat. Silakan coba lagi.');
+        const services = await response.json();
+        if (!Array.isArray(services)) throw new Error('Data layanan tidak valid.');
+        if (services.length === 0) {
+            serviceList.innerHTML = '<p class="text-slate-500 col-span-full">Belum ada layanan yang tersedia.</p>';
+            return;
+        }
 
-    afterEach(() => {
-        config.ADMIN_USERNAME = original.username;
-        config.ADMIN_PASSWORD = original.password;
-    });
-
-    async function loginAdmin() {
-        const agent = request.agent(app);
-        await agent.post('/api/admin/login').send(admin);
-        return agent;
+        serviceList.innerHTML = services.map(service => `
+            <article class="bg-white rounded-xl border border-slate-200 p-5 hover:border-sky-200 transition-colors group">
+                <div class="flex items-start gap-3 mb-3">
+                    <div class="w-9 h-9 bg-sky-50 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-sky-100 transition-colors">
+                        <i class="${getServiceIcon(service.nama)} text-sky-600 text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-slate-900">${escapeHtml(service.nama)}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">${escapeHtml(service.deskripsi || '')}</p>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex justify-between items-center">
+                    <span class="font-bold text-slate-900">Rp${Number(service.harga).toLocaleString('id-ID')}<span class="text-xs text-slate-400 font-normal">/${escapeHtml(service.satuan)}</span></span>
+                    <span class="inline-flex items-center gap-1 text-xs bg-sky-50 text-sky-700 px-2.5 py-1 rounded-md font-medium">
+                        <i class="fa-regular fa-clock text-[10px]"></i>
+                        ${escapeHtml(service.estimasi)}
+                    </span>
+                </div>
+            </article>
+        `).join('');
+    } catch (error) {
+        console.error('Gagal memuat layanan:', error);
+        serviceList.innerHTML = `<p class="text-red-600 col-span-full">${escapeHtml(error.message || 'Daftar layanan belum dapat dimuat.')}</p>`;
     }
+}
 
-    describe('angka yang sangat besar', () => {
-        it('menolak harga layanan di atas Rp 100.000.000', async () => {
-            const agent = await loginAdmin();
-            const response = await agent.post('/api/produk').send({ ...newProdukPayload, harga: 999999999999 });
+function appendMessage(text, isUser = false) {
+    if (isUser) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex justify-end';
+        const message = document.createElement('p');
+        message.className = 'text-sm bg-sky-600 text-white rounded-xl rounded-tr-sm px-3.5 py-2.5 max-w-[85%]';
+        message.textContent = text;
+        wrapper.appendChild(message);
+        chatMessages.appendChild(wrapper);
+    } else {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex gap-2';
+        wrapper.innerHTML = `
+            <div class="w-6 h-6 bg-sky-100 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="fa-solid fa-robot text-sky-600 text-[10px]"></i>
+            </div>
+        `;
+        const message = document.createElement('p');
+        message.className = 'text-sm bg-white border border-slate-200 text-slate-700 rounded-xl rounded-tl-sm px-3.5 py-2.5 max-w-[85%] whitespace-pre-line';
+        message.textContent = text;
+        wrapper.appendChild(message);
+        chatMessages.appendChild(wrapper);
+    }
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
 
-            expect(response.status).toBe(400);
-            expect(response.body.fields.harga).toMatch(/maksimal/i);
-            expect(createProduk).not.toHaveBeenCalled();
+const chatbotContainer = document.getElementById('chatbot-container');
+const chatbotButton = document.getElementById('chatbot-fab');
+const toggleChat = open => {
+    chatbotContainer.classList.toggle('hidden', !open);
+    chatbotButton.classList.toggle('hidden', open);
+};
+
+chatbotButton.addEventListener('click', () => toggleChat(true));
+document.getElementById('chatbot-header').addEventListener('click', () => toggleChat(false));
+
+document.getElementById('chat-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const input = document.getElementById('chat-message');
+    const message = input.value.trim();
+    if (!message) return;
+
+    input.value = '';
+    appendMessage(message, true);
+    const sendButton = document.getElementById('chat-send');
+    sendButton.disabled = true;
+    let loadingMessage;
+
+    try {
+        const invoice = message.match(/\bTLK[\s-]?\d{4}\b/i);
+        if (invoice) {
+            const response = await fetch(`/api/pesanan/${encodeURIComponent(invoice[0])}`);
+            const data = await response.json();
+            if (!response.ok) {
+                appendMessage(data.error || 'Invoice tidak ditemukan.');
+            } else {
+                const beratDisplay = data.berat_kg != null && data.berat_kg !== ''
+                    ? `${data.berat_kg} kg`
+                    : 'Belum ditimbang';
+                const lines = [
+                    `Invoice: ${data.kode_invoice}`,
+                    `Nama Pemesan: ${data.nama_pelanggan || '-'}`,
+                    `Status Cucian: [ ${data.status} ]`,
+                    `Layanan: ${data.layanan}`,
+                    `Berat: ${beratDisplay}`
+                ];
+                appendMessage(lines.join('\n'));
+            }
+            return;
+        }
+
+        const loadingWrapper = document.createElement('div');
+        loadingWrapper.className = 'flex gap-2';
+        loadingWrapper.innerHTML = `
+            <div class="w-6 h-6 bg-sky-100 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="fa-solid fa-robot text-sky-600 text-[10px]"></i>
+            </div>
+        `;
+        loadingMessage = document.createElement('p');
+        loadingMessage.className = 'text-sm bg-white border border-slate-200 rounded-xl rounded-tl-sm px-3.5 py-2.5 max-w-[85%] text-slate-400';
+        loadingMessage.textContent = 'Asisten sedang menyiapkan jawaban...';
+        loadingMessage.setAttribute('role', 'status');
+        loadingWrapper.appendChild(loadingMessage);
+        chatMessages.appendChild(loadingWrapper);
+        loadingMessage = loadingWrapper;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message })
         });
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.data || typeof data.data.reply !== 'string') {
+            throw new Error(data.error || 'Asisten AI tidak dapat menjawab saat ini.');
+        }
+        appendMessage(data.data.reply);
+    } catch (error) {
+        appendMessage(error instanceof TypeError
+            ? 'Tidak dapat terhubung ke server aplikasi. Pastikan server berjalan lalu coba lagi.'
+            : error.message || 'Terjadi kesalahan koneksi. Silakan coba lagi.');
+    } finally {
+        if (loadingMessage) loadingMessage.remove();
+        sendButton.disabled = false;
+        input.focus();
+    }
+});
 
-        it('menolak berat cucian melebihi batas kolom DECIMAL(8,2)', async () => {
-            const agent = await loginAdmin();
-            const response = await agent.put('/api/pesanan/TLK-1001').send({ berat_kg: 99999999 });
+loadServices();
 
-            expect(response.status).toBe(400);
-            expect(response.body.fields.berat_kg).toBeDefined();
-            expect(updatePesanan).not.toHaveBeenCalled();
-        });
-
-        it('menolak ID produk di luar rentang INTEGER PostgreSQL', async () => {
-            const response = await request(app).get('/api/produk/99999999999');
-
-            expect(response.status).toBe(400);
-            expect(produkService.getById).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('satu field dikosongkan', () => {
-        it('menolak layanan tanpa satuan dan menyebutkan field yang salah', async () => {
-            const agent = await loginAdmin();
-            const response = await agent.post('/api/produk').send({ ...newProdukPayload, satuan: '' });
-
-            expect(response.status).toBe(400);
-            expect(Object.keys(response.body.fields)).toEqual(['satuan']);
-            expect(createProduk).not.toHaveBeenCalled();
-        });
-
-        it('menolak registrasi member dengan alamat berisi spasi saja', async () => {
-            const response = await request(app)
-                .post('/api/member/register')
-                .send({ ...registerPayload, alamat: '      ' });
-
-            expect(response.status).toBe(400);
-            expect(response.body.fields.alamat).toBeDefined();
-            expect(createMember).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('tipe data tidak sesuai', () => {
-        it.each([
-            ['teks', 'abc'],
-            ['boolean', true],
-            ['array', [15000]],
-            ['object', { nilai: 15000 }]
-        ])('menolak harga bertipe %s', async (_label, harga) => {
-            const agent = await loginAdmin();
-            const response = await agent.post('/api/produk').send({ ...newProdukPayload, harga });
-
-            expect(response.status).toBe(400);
-            expect(response.body.fields.harga).toBeDefined();
-            expect(createProduk).not.toHaveBeenCalled();
-        });
-
-        it('menolak nama member berupa angka atau array', async () => {
-            const asNumber = await request(app).post('/api/member/register').send({ ...registerPayload, nama: 12345 });
-            const asArray = await request(app).post('/api/member/register').send({ ...registerPayload, nama: ['Farhan'] });
-
-            expect(asNumber.status).toBe(400);
-            expect(asArray.status).toBe(400);
-            expect(createMember).not.toHaveBeenCalled();
-        });
-
-        it('menolak ID produk dan kode invoice yang formatnya salah', async () => {
-            expect((await request(app).get('/api/produk/abc')).status).toBe(400);
-            expect((await request(app).get('/api/produk/-1')).status).toBe(400);
-            expect((await request(app).get('/api/produk/1.5')).status).toBe(400);
-            expect((await request(app).get('/api/pesanan/INV-1234')).status).toBe(400);
-            expect((await request(app).get('/api/pesanan/TLK-12345')).status).toBe(400);
-            expect(produkService.getById).not.toHaveBeenCalled();
-            expect(pesananService.getByKodeInvoice).not.toHaveBeenCalled();
-        });
-
-        it('menormalkan variasi penulisan kode invoice yang valid', async () => {
-            await request(app).get('/api/pesanan/tlk%201234');
-
-            expect(pesananService.getByKodeInvoice).toHaveBeenCalledWith('TLK-1234');
-        });
-    });
-
-    describe('input kosong dikirim langsung tanpa frontend', () => {
-        it('menolak body kosong pada endpoint tulis', async () => {
-            const agent = await loginAdmin();
-
-            const produk = await agent.post('/api/produk').send({});
-            const member = await request(app).post('/api/member/register').send({});
-            const chat = await request(app).post('/api/chat').send({});
-            const login = await request(app).post('/api/admin/login').send({});
-
-            expect(produk.status).toBe(400);
-            expect(Object.keys(produk.body.fields)).toEqual(expect.arrayContaining(['nama', 'harga', 'satuan', 'estimasi']));
-            expect(member.status).toBe(400);
-            expect(chat.status).toBe(400);
-            expect(login.status).toBe(400);
-            expect(createProduk).not.toHaveBeenCalled();
-            expect(createMember).not.toHaveBeenCalled();
-        });
-
-        it('menolak body yang bukan objek JSON', async () => {
-            const response = await request(app)
-                .post('/api/member/register')
-                .set('Content-Type', 'application/json')
-                .send('["bukan", "objek"]');
-
-            expect(response.status).toBe(400);
-        });
-
-        it('menolak username/password admin yang terlalu panjang', async () => {
-            const response = await request(app)
-                .post('/api/admin/login')
-                .send({ username: 'a'.repeat(101), password: 'x'.repeat(12) });
-
-            expect(response.status).toBe(400);
-        });
+// Tautan "/#chat" di footer membuka chatbot tanpa pindah halaman.
+// (Sebelumnya memakai atribut onclick inline, yang diblokir oleh CSP.)
+document.querySelectorAll('a[href="/#chat"]').forEach(link => {
+    link.addEventListener('click', event => {
+        event.preventDefault();
+        toggleChat(true);
     });
 });
+
+if (window.location.hash === '#chat') {
+    toggleChat(true);
+}
