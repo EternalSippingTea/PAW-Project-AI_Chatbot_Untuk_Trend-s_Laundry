@@ -1,0 +1,20 @@
+flowchart TD
+    Start(("Mulai")) --> R1["ref: Lihat Daftar Layanan<br/>(GET /api/produk)"]
+    R1 --> D1{"Pengguna ingin<br/>bertanya?"}
+    D1 -- "ya" --> R2["ref: Tanya Chatbot AI<br/>(sd Bertanya ke Chatbot)"]
+    D1 -- "tidak" --> D2
+    R2 --> D2{"Pengguna ingin<br/>memesan?"}
+    D2 -- "tidak" --> End((("Selesai")))
+    D2 -- "ya" --> D3{"Sudah login?"}
+    D3 -- "ya" --> R5
+    D3 -- "tidak" --> D4{"Punya akun?"}
+    D4 -- "ya" --> R3["ref: Login Member<br/>(POST /api/member/login)"]
+    D4 -- "tidak" --> R4["ref: Registrasi Member<br/>(POST /api/member/register)"]
+    R3 --> R5
+    R4 --> R5["ref: Buat Pesanan<br/>(POST /api/pesanan)"]
+    R5 --> R6["ref: Admin Memproses Pesanan<br/>(PUT /api/pesanan/:kodeInvoice)"]
+    R6 --> R7["ref: Cek Status Pesanan<br/>(GET /api/pesanan/:kodeInvoice)"]
+    R7 --> D5{"Status =<br/>'Siap Diambil'?"}
+    D5 -- "belum" --> R7
+    D5 -- "ya" --> R8["ref: Logout<br/>(POST /api/member/logout)"]
+    R8 --> End

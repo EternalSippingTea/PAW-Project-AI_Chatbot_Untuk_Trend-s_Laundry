@@ -1,0 +1,40 @@
+flowchart TB
+    subgraph FE["Browser (Frontend)"]
+        home["«component»<br/>home.js<br/>Beranda + Chatbot"]
+        pem["«component»<br/>pemesanan.js<br/>Akun & Pemesanan"]
+        adm["«component»<br/>admin.js<br/>Dashboard Admin"]
+    end
+
+    API(("REST API<br/>/api/*"))
+    HTML(("Halaman<br/>HTML"))
+
+    home -. "/api/produk, /api/chat,<br/>/api/pesanan/:invoice" .-> API
+    pem -. "/api/member/*, /api/pesanan" .-> API
+    adm -. "/api/admin/*, /api/produk,<br/>/api/pesanan" .-> API
+
+    subgraph EX["Express Application (Node.js)"]
+        router["«component»<br/>Router"]
+        mw["«component»<br/>Middlewares<br/>auth, validasi, logger"]
+        views["«component»<br/>Views<br/>EJS"]
+        sess["«component»<br/>express-session"]
+        ctrl["«component»<br/>Controllers"]
+        svc["«component»<br/>Services"]
+        gem["«component»<br/>Gemini Service"]
+        models["«component»<br/>Models<br/>Sequelize ORM"]
+    end
+
+    API --- router
+    HTML --- router
+    router --> mw
+    router --> views
+    mw --> sess
+    mw --> ctrl
+    ctrl --> svc
+    ctrl --> gem
+    svc --> models
+
+    GAPI{{"Google Gemini API"}}
+    DB[("PostgreSQL")]
+
+    gem -- "HTTPS" --> GAPI
+    models -- "SQL" --> DB

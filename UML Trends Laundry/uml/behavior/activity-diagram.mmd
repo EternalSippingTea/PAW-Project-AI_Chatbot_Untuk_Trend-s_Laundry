@@ -1,0 +1,44 @@
+flowchart TD
+    Start(("Mulai")) --> A1["Member: Buka halaman /pemesanan"]
+    A1 --> S1["Sistem: GET /api/member/session"]
+    S1 --> D1{"Sesi member<br/>valid?"}
+    D1 -- "ya" --> S9
+    D1 -- "tidak" --> D2{"Sudah punya<br/>akun?"}
+
+    D2 -- "ya" --> A2["Member: Isi nomor HP & password"]
+    D2 -- "belum" --> A3["Member: Isi form registrasi"]
+
+    A2 --> S2["Sistem: Validasi input login"]
+    S2 --> S3["Sistem: Verifikasi password (scrypt)"]
+    S3 --> D3{"Cocok?"}
+    D3 -- "tidak" --> S4["Sistem: Tampilkan 'Nomor HP<br/>atau password salah'"]
+    S4 --> E1((("Selesai")))
+    D3 -- "ya" --> S5
+
+    A3 --> S6["Sistem: Validasi nama, nomor HP,<br/>alamat, password"]
+    S6 --> D4{"Nomor HP sudah<br/>terdaftar?"}
+    D4 -- "ya" --> S7["Sistem: Tampilkan error 409"]
+    S7 --> E2((("Selesai")))
+    D4 -- "tidak" --> S8["Sistem: Hash password & simpan member"]
+    S8 --> S5
+
+    S5["Sistem: Buat sesi member"] --> S9["Sistem: Tampilkan form pemesanan<br/>+ daftar layanan"]
+    S9 --> A4["Member: Isi alamat, pilih layanan, catatan"]
+    A4 --> A5["Member: Kirim pesanan"]
+    A5 --> S10["Sistem: Validasi data pesanan"]
+    S10 --> D5{"Data valid?"}
+    D5 -- "tidak" --> S11["Sistem: Tampilkan error per field (400)"]
+    S11 --> E3((("Selesai")))
+    D5 -- "ya" --> D6{"Layanan<br/>tersedia?"}
+    D6 -- "tidak" --> S12["Sistem: Tampilkan 'Layanan tidak tersedia'"]
+    S12 --> E4((("Selesai")))
+    D6 -- "ya" --> S13["Sistem: Ambil nama & nomor HP<br/>dari akun member"]
+    S13 --> S14["Sistem: Buat kode invoice TLK-xxxx"]
+    S14 --> S15["Sistem: Simpan pesanan<br/>(status 'Antrian Masuk')"]
+    S15 --> A6["Member: Lihat kode invoice & estimasi"]
+    A6 --> End((("Selesai")))
+
+    classDef member fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef sistem fill:#f3f4f6,stroke:#6b7280,color:#111827
+    class A1,A2,A3,A4,A5,A6 member
+    class S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11,S12,S13,S14,S15 sistem
