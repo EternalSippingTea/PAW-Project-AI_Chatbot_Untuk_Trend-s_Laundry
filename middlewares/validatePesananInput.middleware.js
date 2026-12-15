@@ -2,6 +2,7 @@ const {
     normalizeIndonesianPhone,
     isValidIndonesianPhone
 } = require('../utils/phoneNumber');
+const { sanitizeText } = require('../utils/sanitize');
 
 const STATUS_PESANAN = [
     'Antrian Masuk',
@@ -21,6 +22,16 @@ const FIELD_LIMITS = {
 };
 
 const MAX_WEIGHT_KG = 999999.99;
+
+// Kolom terstruktur hanya dirapikan spasinya (markup tetap ditolak oleh
+// validasi whitelist), sedangkan kolom teks bebas juga dibersihkan dari tag HTML.
+const SANITIZE_OPTIONS = {
+    nama_pelanggan: {},
+    nomor_hp: {},
+    alamat: { stripTags: true },
+    layanan: {},
+    catatan: { multiline: true, stripTags: true }
+};
 
 function isObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -47,9 +58,10 @@ function validateFields(body, partial) {
             continue;
         }
 
+        const sanitized = sanitizeText(value, SANITIZE_OPTIONS[field]);
         const normalized = field === 'nomor_hp'
-            ? normalizeIndonesianPhone(value.trim())
-            : value.trim();
+            ? normalizeIndonesianPhone(sanitized)
+            : sanitized;
 
         if (!normalized && requiredFields.includes(field)) {
             errors[field] = 'Kolom ini wajib diisi.';
