@@ -8,6 +8,7 @@ const produkService = require('../../../services/produk.service');
 const pesananService = require('../../../services/pesanan.service');
 const memberService = require('../../../services/member.service');
 const geminiService = require('../../../services/gemini.service');
+const { geminiResult } = require('../../fixtures/gemini');
 const { app } = require('../../../app');
 const { admin, registerPayload } = require('../../fixtures/members');
 const { newProdukPayload } = require('../../fixtures/produk');
@@ -107,7 +108,7 @@ describe('Week 12 — sanitasi input', () => {
     });
 
     it('meneruskan pesan chat yang sudah dirapikan tanpa menghapus teksnya', async () => {
-        const generateReply = vi.spyOn(geminiService, 'generateReply').mockResolvedValue('ok');
+        const generateReply = vi.spyOn(geminiService, 'generateReplyWithMetrics').mockResolvedValue(geminiResult('ok'));
 
         await request(app).post('/api/chat').send({ message: '   apa   itu tag <b>?\u0000  ' });
 
