@@ -1,0 +1,28 @@
+stateDiagram-v2
+    state "Antrian Masuk" as AntrianMasuk
+    state "Sedang Dicuci" as SedangDicuci
+    state "Sedang Disetrika" as SedangDisetrika
+    state "Siap Diambil" as SiapDiambil
+    state "Pesanan Sudah Diambil" as SudahDiambil
+
+    AntrianMasuk : entry / estimasi diambil dari layanan
+    SedangDicuci : do / pelanggan dapat cek status via chatbot
+    SiapDiambil : do / tunggu pelanggan datang
+
+    [*] --> AntrianMasuk : pesanan dibuat (member / admin)
+    AntrianMasuk --> SedangDicuci : admin mulai cuci [berat_kg diinput]
+    SedangDicuci --> SedangDisetrika : cuci selesai
+    SedangDisetrika --> SiapDiambil : setrika selesai
+    SiapDiambil --> SudahDiambil : pelanggan mengambil
+    SudahDiambil --> [*]
+
+    AntrianMasuk --> [*] : admin hapus pesanan
+    SedangDicuci --> [*] : admin hapus pesanan
+    SedangDisetrika --> [*] : admin hapus pesanan
+    SiapDiambil --> [*] : admin hapus pesanan
+
+    note right of SedangDisetrika
+        Admin dapat memilih status mana pun
+        dari daftar STATUS_PESANAN
+        melalui PUT /api/pesanan/:kodeInvoice
+    end note

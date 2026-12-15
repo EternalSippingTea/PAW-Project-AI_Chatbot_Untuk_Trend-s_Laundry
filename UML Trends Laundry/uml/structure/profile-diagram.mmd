@@ -1,0 +1,62 @@
+classDiagram
+    direction LR
+
+    namespace TrendsLaundry_apply_ExpressMVC {
+        class PesananController
+        class PesananService
+        class Pesanan
+        class GeminiService
+        class requireAdminAuth
+    }
+
+    namespace ExpressMVC_profile {
+        class Controller {
+            route : String
+        }
+        class Service
+        class SequelizeModel {
+            tableName : String
+            timestamps : Boolean
+        }
+        class Middleware {
+            order : Integer
+        }
+        class Router {
+            basePath : String
+        }
+        class ExternalAPI {
+            endpoint : String
+            timeoutMs : Integer
+        }
+    }
+
+    namespace UML_Metamodel {
+        class MetaClass["Class"]
+        class MetaComponent["Component"]
+    }
+
+    <<Controller>> PesananController
+    <<Service>> PesananService
+    <<SequelizeModel>> Pesanan
+    <<ExternalAPI>> GeminiService
+    <<Middleware>> requireAdminAuth
+
+    <<stereotype>> Controller
+    <<stereotype>> Service
+    <<stereotype>> SequelizeModel
+    <<stereotype>> Middleware
+    <<stereotype>> Router
+    <<stereotype>> ExternalAPI
+
+    <<metaclass>> MetaClass
+    <<metaclass>> MetaComponent
+
+    Controller --> MetaClass : «extension»
+    Service --> MetaClass : «extension»
+    SequelizeModel --> MetaClass : «extension»
+    Middleware --> MetaClass : «extension»
+    Router --> MetaComponent : «extension»
+    ExternalAPI --> MetaComponent : «extension»
+
+    note for Pesanan "tableName = 'pesanan'<br/>timestamps = false"
+    note for GeminiService "endpoint = 'generativelanguage.googleapis.com'<br/>timeoutMs = 15000"

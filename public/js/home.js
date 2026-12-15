@@ -169,6 +169,15 @@ document.getElementById('chat-form').addEventListener('submit', async event => {
 
 loadServices();
 
+// Tautan "/#chat" di footer membuka chatbot tanpa pindah halaman.
+// (Sebelumnya memakai atribut onclick inline, yang diblokir oleh CSP.)
+document.querySelectorAll('a[href="/#chat"]').forEach(link => {
+    link.addEventListener('click', event => {
+        event.preventDefault();
+        toggleChat(true);
+    });
+});
+
 if (window.location.hash === '#chat') {
     toggleChat(true);
 }

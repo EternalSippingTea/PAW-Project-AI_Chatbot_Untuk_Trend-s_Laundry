@@ -1,0 +1,51 @@
+flowchart LR
+    Pengunjung["Pengunjung"]
+    Member["Member"]
+    Admin["Admin"]
+    Gemini["«system»<br/>Google Gemini API"]
+
+    subgraph SYS["Sistem Trend's Laundry"]
+        UC1(["Daftar Akun Member"])
+        UC2(["Cek Status Pesanan<br/>(kode invoice)"])
+        UC3(["Tanya Chatbot AI"])
+        UC4(["Lihat Daftar Layanan"])
+        UC5(["Buat Pesanan"])
+        UC6(["Logout"])
+        UC7(["Kelola Layanan<br/>(tambah/ubah/hapus)"])
+        UC8(["Lihat Daftar Member"])
+        UC9(["Kelola Pesanan"])
+        UC10(["Buat Pesanan Manual"])
+        UC11(["Input Berat Cucian"])
+        UC12(["Ubah Status Pesanan"])
+        UC13(["Hapus Pesanan"])
+        UC14(["Login Admin"])
+        UC15(["Login Member"])
+    end
+
+    Member -- "«generalisasi»" --> Pengunjung
+
+    Pengunjung --> UC1
+    Pengunjung --> UC2
+    Pengunjung --> UC3
+    Pengunjung --> UC4
+
+    Member --> UC5
+    Member --> UC6
+    Member --> UC15
+
+    Admin --> UC7
+    Admin --> UC8
+    Admin --> UC9
+    Admin --> UC14
+
+    UC3 --> Gemini
+
+    UC2 -. "«extend»<br/>(pesan berisi TLK-xxxx)" .-> UC3
+    UC5 -. "«include»" .-> UC15
+    UC7 -. "«include»" .-> UC14
+    UC8 -. "«include»" .-> UC14
+    UC9 -. "«include»" .-> UC14
+    UC10 -. "«extend»" .-> UC9
+    UC11 -. "«extend»" .-> UC9
+    UC12 -. "«extend»" .-> UC9
+    UC13 -. "«extend»" .-> UC9
