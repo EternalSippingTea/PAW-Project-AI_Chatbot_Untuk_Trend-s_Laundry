@@ -16,14 +16,19 @@ const {
     validateRegister,
     validateLogin
 } = require('../middlewares/validateMemberInput.middleware');
+const {
+    validateIdParam,
+    validateKodeInvoiceParam,
+    validateSearchQuery
+} = require('../middlewares/validateParams.middleware');
 
 router.get('/status', healthController.getStatus);
-router.get('/pesanan/:kodeInvoice', pesananController.getStatusPesanan);
+router.get('/pesanan/:kodeInvoice', validateKodeInvoiceParam, pesananController.getStatusPesanan);
 
 router.post('/admin/login', adminController.login);
 router.post('/admin/logout', requireAdminAuth, adminController.logout);
 router.get('/admin/session', requireAdminAuth, adminController.getSession);
-router.get('/admin/pesanan/:kodeInvoice', requireAdminAuth, pesananController.getPesananAdmin);
+router.get('/admin/pesanan/:kodeInvoice', requireAdminAuth, validateKodeInvoiceParam, pesananController.getPesananAdmin);
 router.post('/admin/pesanan', requireAdminAuth, validateCreatePesanan, pesananController.postPesananAdmin);
 router.get('/admin/members', requireAdminAuth, memberAdminController.getMembers);
 
@@ -34,16 +39,16 @@ router.post('/member/logout', requireMemberAuth, memberController.logout);
 
 // CRUD Produk
 router.get('/produk', produkController.getProduk);
-router.get('/produk/:id', produkController.getProdukById);
+router.get('/produk/:id', validateIdParam, produkController.getProdukById);
 router.post('/produk', requireAdminAuth, produkController.postProduk);
-router.put('/produk/:id', requireAdminAuth, produkController.putProduk);
-router.delete('/produk/:id', requireAdminAuth, produkController.deleteProduk);
+router.put('/produk/:id', requireAdminAuth, validateIdParam, produkController.putProduk);
+router.delete('/produk/:id', requireAdminAuth, validateIdParam, produkController.deleteProduk);
 
 // CRUD Pesanan (Untuk Pegawai/Admin)
-router.get('/pesanan', requireAdminAuth, pesananController.getAllPesanan);
+router.get('/pesanan', requireAdminAuth, validateSearchQuery, pesananController.getAllPesanan);
 router.post('/pesanan', requireMemberAuth, validateCreatePesanan, pesananController.postPesananPelanggan);
-router.put('/pesanan/:kodeInvoice', requireAdminAuth, validateUpdatePesanan, pesananController.putPesanan);
-router.delete('/pesanan/:kodeInvoice', requireAdminAuth, pesananController.deletePesanan);
+router.put('/pesanan/:kodeInvoice', requireAdminAuth, validateKodeInvoiceParam, validateUpdatePesanan, pesananController.putPesanan);
+router.delete('/pesanan/:kodeInvoice', requireAdminAuth, validateKodeInvoiceParam, pesananController.deletePesanan);
 
 module.exports = router;
 
