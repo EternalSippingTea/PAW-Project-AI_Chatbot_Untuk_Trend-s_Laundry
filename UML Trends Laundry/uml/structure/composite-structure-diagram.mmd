@@ -1,0 +1,34 @@
+flowchart TB
+    Browser["«actor»<br/>Browser"]
+
+    subgraph APP["«component» Express Application"]
+        P1["port: HTTP :3000"]
+        json["express.json / urlencoded"]
+        sess["express-session"]
+        logger["logger"]
+        static["express.static<br/>(public/)"]
+        router["Router"]
+        mw["Middleware Auth<br/>& Validasi"]
+        ctrl["Controllers"]
+        svc["Services"]
+        gem["Gemini Service"]
+        models["Sequelize Models"]
+        P2["port: SQL"]
+        P3["port: HTTPS"]
+    end
+
+    DB[("PostgreSQL")]
+    GAPI{{"Gemini API"}}
+
+    Browser --> P1
+    P1 --> json --> sess --> logger --> static --> router --> mw --> ctrl
+    ctrl --> svc
+    ctrl --> gem
+    svc --> models
+    models --> P2
+    gem --> P3
+    P2 --> DB
+    P3 --> GAPI
+
+    classDef port fill:#fef3c7,stroke:#b45309,color:#78350f
+    class P1,P2,P3 port

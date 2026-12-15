@@ -70,7 +70,10 @@ module.exports = {
     },
     getAllPesanan: async (req, res) => {
         try {
-            const data = await pesananService.getAll();
+            const keyword = req.searchKeyword;
+            const data = keyword
+                ? await pesananService.search(keyword)
+                : await pesananService.getAll();
             return res.status(200).json(data);
         } catch (error) {
             console.error('Gagal mengambil data pesanan:', error);

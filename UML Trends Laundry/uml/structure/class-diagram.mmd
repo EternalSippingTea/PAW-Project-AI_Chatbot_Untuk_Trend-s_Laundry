@@ -1,0 +1,142 @@
+classDiagram
+    direction TB
+
+    namespace controllers {
+        class ProdukController {
+            +getProduk(req, res)
+            +getProdukById(req, res)
+            +postProduk(req, res)
+            +putProduk(req, res)
+            +deleteProduk(req, res)
+        }
+        class PesananController {
+            +getStatusPesanan(req, res)
+            +getPesananAdmin(req, res)
+            +getAllPesanan(req, res)
+            +postPesananPelanggan(req, res)
+            +postPesananAdmin(req, res)
+            +putPesanan(req, res)
+            +deletePesanan(req, res)
+        }
+        class MemberController {
+            +register(req, res)
+            +login(req, res)
+            +getSession(req, res)
+            +logout(req, res)
+        }
+        class AdminController {
+            +login(req, res)
+            +getSession(req, res)
+            +logout(req, res)
+        }
+        class MemberAdminController {
+            +getMembers(req, res)
+        }
+        class ChatController {
+            +postChat(req, res)
+        }
+        class HealthController {
+            +getStatus(req, res)
+        }
+    }
+
+    namespace services {
+        class ProdukService {
+            +getAll() Produk[]
+            +getById(id) Produk
+            +create(data) Produk
+            +update(id, data) Produk
+            +delete(id) number
+        }
+        class PesananService {
+            +getAll() Pesanan[]
+            +getByKodeInvoice(kode) Pesanan
+            +create(data) Pesanan
+            +update(kode, data) Pesanan
+            +delete(kode) number
+        }
+        class MemberService {
+            +getByPhone(nomorHp) Member
+            +getById(id) Member
+            +getAll() Member[]
+            +create(data) Member
+        }
+        class MemberCredentialService {
+            +hashPassword(password) string
+            +verifyPassword(password, hash) boolean
+        }
+        class GeminiService {
+            +generateReply(message, products) string
+        }
+    }
+
+    namespace models {
+        class Produk {
+            <<Model>>
+            +id : INTEGER [PK]
+            +nama : STRING
+            +deskripsi : TEXT
+            +harga : INTEGER
+            +satuan : STRING
+            +estimasi : STRING
+        }
+        class Member {
+            <<Model>>
+            +id : INTEGER [PK]
+            +nama : VARCHAR[100]
+            +nomor_hp : VARCHAR[20] [unique]
+            +alamat : TEXT
+            +password_hash : VARCHAR[255]
+            +created_at : DATE
+        }
+        class Pesanan {
+            <<Model>>
+            +kode_invoice : STRING [PK]
+            +member_id : INTEGER [FK]
+            +nama_pelanggan : STRING
+            +nomor_hp : STRING
+            +alamat : TEXT
+            +layanan : STRING
+            +catatan : TEXT
+            +status : STRING
+            +estimasi : STRING
+            +berat_kg : DECIMAL[8,2]
+        }
+    }
+
+    namespace config {
+        class GeminiConfig {
+            +getApiKey() string
+            +getModel() string
+        }
+    }
+
+    class GeminiRequestError {
+        +code : string
+        +status : number
+    }
+    class GeminiConfigurationError {
+        +code : string
+    }
+    class Error
+
+    ProdukController --> ProdukService
+    PesananController --> ProdukService
+    PesananController --> PesananService
+    PesananController --> MemberService
+    MemberController --> MemberService
+    MemberController --> MemberCredentialService
+    MemberAdminController --> MemberService
+    ChatController --> ProdukService
+    ChatController --> GeminiService
+
+    ProdukService ..> Produk
+    MemberService ..> Member
+    PesananService ..> Pesanan
+    Member "1" -- "0..*" Pesanan : memiliki
+
+    GeminiService --> GeminiConfig
+    GeminiService ..> GeminiRequestError : «throws»
+    GeminiConfig ..> GeminiConfigurationError : «throws»
+    GeminiRequestError --|> Error
+    GeminiConfigurationError --|> Error
