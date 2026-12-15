@@ -1,0 +1,42 @@
+sequenceDiagram
+    actor U as Pengguna
+    participant H as home.js
+    participant R as Express Router
+    participant V as validateChatInput
+    participant C as ChatController
+    participant P as ProdukService
+    participant DB as PostgreSQL
+    participant G as GeminiService
+    participant API as Google Gemini API
+
+    U->>H: ketik pertanyaan + kirim
+    alt pesan berisi kode invoice (TLK-xxxx)
+        H->>R: GET /api/pesanan/TLK-xxxx
+        R-->>H: status pesanan (data publik)
+        H-->>U: tampilkan status cucian
+    else pertanyaan biasa
+        H->>R: POST /api/chat { message }
+        R->>V: validasi pesan
+        alt pesan kosong / lebih dari 1000 karakter
+            V-->>H: 400 Bad Request
+        else valid
+            V->>C: next()
+            C->>P: getAll()
+            P->>DB: SELECT * FROM produk
+            DB-->>P: daftar layanan
+            P-->>C: products[]
+            C->>G: generateReply(message, products)
+            G->>API: POST generateContent (system instruction + konteks)
+            alt sukses
+                API-->>G: candidates[].content
+                G-->>C: reply
+                C-->>H: 200 { success, data: { reply } }
+                H-->>U: tampilkan jawaban AI
+            else error / timeout 15 detik
+                API-->>G: HTTP 4xx/5xx
+                G-->>C: throw GeminiRequestError
+                C-->>H: 502 / 503 { error }
+                H-->>U: tampilkan pesan error
+            end
+        end
+    end

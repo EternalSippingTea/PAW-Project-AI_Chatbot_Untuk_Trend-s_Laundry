@@ -1,0 +1,49 @@
+classDiagram
+    direction TB
+
+    class sesi["sesi : Session"]
+    sesi : memberId = 7
+    sesi : cookie = "trendslaundry.sid"
+
+    class farhan["farhan : Member"]
+    farhan : id = 7
+    farhan : nama = "Farhan"
+    farhan : nomor_hp = "08123456789"
+    farhan : alamat = "Jalan Melati No. 5"
+    farhan : password_hash = "scrypt$..."
+
+    class TLK1234["TLK-1234 : Pesanan"]
+    TLK1234 : kode_invoice = "TLK-1234"
+    TLK1234 : member_id = 7
+    TLK1234 : nama_pelanggan = "Farhan"
+    TLK1234 : layanan = "Cuci Kering"
+    TLK1234 : status = "Sedang Dicuci"
+    TLK1234 : estimasi = "2 hari"
+    TLK1234 : berat_kg = 2.5
+
+    class TLK1301["TLK-1301 : Pesanan"]
+    TLK1301 : kode_invoice = "TLK-1301"
+    TLK1301 : member_id = 7
+    TLK1301 : layanan = "Cuci Bedcover"
+    TLK1301 : status = "Antrian Masuk"
+    TLK1301 : berat_kg = null
+
+    class cuciKering["cuciKering : Produk"]
+    cuciKering : id = 1
+    cuciKering : nama = "Cuci Kering"
+    cuciKering : harga = 12000
+    cuciKering : satuan = "kg"
+    cuciKering : estimasi = "2 hari"
+
+    class cuciBedcover["cuciBedcover : Produk"]
+    cuciBedcover : id = 2
+    cuciBedcover : nama = "Cuci Bedcover"
+    cuciBedcover : harga = 25000
+    cuciBedcover : satuan = "pcs"
+    cuciBedcover : estimasi = "2-3 hari"
+
+    sesi ..> farhan : login sebagai
+    farhan -- TLK1234 : memiliki
+    farhan -- TLK1301 : memiliki
+    TLK1234 ..> cuciKering : layanan
+    TLK1301 ..> cuciBedcover : layanan
