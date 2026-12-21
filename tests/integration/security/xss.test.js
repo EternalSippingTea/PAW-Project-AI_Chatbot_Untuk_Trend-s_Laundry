@@ -125,6 +125,7 @@ describe('Week 12 — header keamanan dan pertahanan XSS', () => {
         expect(script).toMatch(/searchInfo\.textContent =/);
         expect(script).toMatch(/escapeHtml\(order\.nama_pelanggan\)/);
         expect(script).toMatch(/escapeHtml\(order\.alamat\)/);
+        expect(script).toMatch(/escapeHtml\(order\.catatan/);
     });
 
     it('payload XSS pada pencarian pesanan dikembalikan sebagai data JSON', async () => {
