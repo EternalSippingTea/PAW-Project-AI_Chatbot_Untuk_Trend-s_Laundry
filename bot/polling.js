@@ -1,65 +1,69 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-const telegramService = require('../../../services/telegram.service');
-const commands = require('../../../bot/commands');
-const polling = require('../../../bot/polling');
+const { setTimeout: sleep } = require('node:timers/promises');
+const telegramConfig = require('../config/telegram');
+const telegramService = require('../services/telegram.service');
+const commands = require('./commands');
 
-const { TelegramError } = telegramService;
+const POLL_TIMEOUT_SECONDS = 25;
+const RETRY_DELAY_SECONDS = 5;
 
-// Meniru long polling yang masih menunggu pesan sampai dihentikan.
-const waitForever = ({ signal }) => new Promise((resolve, reject) => {
-    signal.addEventListener('abort', () => reject(new Error('dihentikan')));
-});
+let activeController = null;
 
-describe('long polling Telegram', () => {
-    let getUpdates;
-    let errorLog;
+async function poll(signal) {
+    let offset;
+    while (!signal.aborted) {
+        try {
+            const updates = await telegramService.getUpdates({
+                offset,
+                timeoutSeconds: POLL_TIMEOUT_SECONDS,
+                signal
+            });
+            for (const update of updates) {
+                // Offset = id terakhir + 1 memberi tahu Telegram bahwa update ini
+                // sudah diterima. Dinaikkan lebih dulu agar pesan yang gagal
+                // diproses tidak dikirim ulang terus-menerus.
+                offset = update.update_id + 1;
+                try {
+                    await commands.handleMessage(update.message);
+                } catch (error) {
+                    console.error('Gagal membalas pesan Telegram:', error.message);
+                }
+            }
+        } catch (error) {
+            if (signal.aborted) return;
+            if (error.status === 401 || error.status === 404) {
+                console.error('Bot Telegram berhenti: TELEGRAM_BOT_TOKEN tidak valid.');
+                return;
+            }
+            // 409 berarti ada proses lain yang melakukan polling dengan token ini.
+            console.error('Polling Telegram gagal:', error.message);
+            const delay = error.retryAfterSeconds ?? RETRY_DELAY_SECONDS;
+            await sleep(delay * 1000, undefined, { signal }).catch(() => {});
+        }
+    }
+}
 
-    beforeEach(() => {
-        vi.stubEnv('TELEGRAM_BOT_TOKEN', '123:rahasia');
-        getUpdates = vi.spyOn(telegramService, 'getUpdates').mockImplementation(waitForever);
-        errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
-    });
-
-    afterEach(() => polling.stop());
-
-    it('tidak berjalan tanpa token', () => {
-        vi.stubEnv('TELEGRAM_BOT_TOKEN', '');
-        expect(polling.start()).toBe(false);
-        expect(getUpdates).not.toHaveBeenCalled();
-    });
-
-    it('hanya satu polling yang aktif', () => {
-        expect(polling.start()).toBe(true);
-        expect(polling.start()).toBe(false);
-        expect(getUpdates).toHaveBeenCalledTimes(1);
-    });
-
-    it('meneruskan pesan ke handler lalu menaikkan offset, walau handler gagal', async () => {
-        const handle = vi.spyOn(commands, 'handleMessage')
-            .mockRejectedValueOnce(new Error('gagal membalas'))
-            .mockResolvedValue();
-        getUpdates.mockResolvedValueOnce([
-            { update_id: 7, message: { text: '/start' } },
-            { update_id: 8, message: { text: '/pesanan' } }
-        ]);
-
-        polling.start();
-
-        await vi.waitFor(() => expect(getUpdates).toHaveBeenCalledTimes(2));
-        expect(handle).toHaveBeenCalledTimes(2);
-        expect(getUpdates.mock.calls[1][0].offset).toBe(9);
-    });
-
-    it('mencoba lagi setelah error sementara', async () => {
-        getUpdates.mockRejectedValueOnce(new TelegramError('terlalu sering', { status: 429, retryAfterSeconds: 0 }));
-        polling.start();
-        await vi.waitFor(() => expect(getUpdates).toHaveBeenCalledTimes(2));
-    });
-
-    it('berhenti jika token tidak valid', async () => {
-        getUpdates.mockRejectedValueOnce(new TelegramError('Unauthorized', { status: 401 }));
-        polling.start();
-        await vi.waitFor(() => expect(errorLog).toHaveBeenCalledWith(expect.stringContaining('tidak valid')));
-        expect(getUpdates).toHaveBeenCalledTimes(1);
-    });
-});
+module.exports = {
+    // Mengembalikan false jika token kosong atau polling sudah berjalan, sehingga
+    // hanya ada satu polling aktif di dalam proses ini.
+    start() {
+        if (activeController) return false;
+        if (!telegramConfig.getBotToken()) {
+            console.log('Bot Telegram nonaktif: TELEGRAM_BOT_TOKEN belum diatur.');
+            return false;
+        }
+        if (!telegramConfig.getAdminChatId()) {
+            console.warn('TELEGRAM_CHAT_ID belum diatur. Kirim /start ke bot untuk melihat Chat ID Anda.');
+        }
+        const controller = new AbortController();
+        activeController = controller;
+        console.log('Bot Telegram aktif (long polling).');
+        poll(controller.signal).finally(() => {
+            if (activeController === controller) activeController = null;
+        });
+        return true;
+    },
+    stop() {
+        activeController?.abort();
+        activeController = null;
+    }
+};
