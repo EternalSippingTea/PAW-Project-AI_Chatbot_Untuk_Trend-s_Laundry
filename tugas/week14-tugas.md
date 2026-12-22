@@ -6,7 +6,7 @@
 | Keterangan | Isi |
 | --- | --- |
 | Repository | https://github.com/EternalSippingTea/PAW-Project-AI_Chatbot_Untuk_Trend-s_Laundry |
-| Tanggal pengujian | _(isi tanggal)_ |
+| Tanggal pengujian | 22 Desember 2026 |
 
 ## 1. Deskripsi
 
@@ -85,12 +85,12 @@ Satu proses aplikasi hanya dapat menjalankan satu polling. Jika proses lain mema
 
 | No | Skenario | Hasil yang diharapkan | Hasil |
 | --- | --- | --- | --- |
-| 1 | Membuat pesanan melalui web | Notifikasi diterima admin | _(isi)_ |
-| 2 | Mengirim `/pesanan` | Data sama dengan panel admin | _(isi)_ |
-| 3 | Mengirim `/cek` dengan kode invoice yang ada | Rincian pesanan tampil | _(isi)_ |
-| 4 | Mengirim `/cek TLK-0000` | "Pesanan TLK-0000 tidak ditemukan." | _(isi)_ |
-| 5 | Mengirim `/pesanan` dari akun lain | "Perintah ini hanya untuk admin." | _(isi)_ |
-| 6 | Mengisi `TELEGRAM_CHAT_ID` yang salah, lalu membuat pesanan | Pesanan tersimpan dan kegagalan tercatat di terminal | _(isi)_ |
+| 1 | Membuat pesanan melalui web | Notifikasi diterima admin | Berhasil. Notifikasi TLK-3347 dan TLK-4595 diterima beserta catatan pelanggan. |
+| 2 | Mengirim `/pesanan` | Data sama dengan panel admin | Berhasil. Bot menampilkan 6 pesanan aktif, sama dengan panel admin. |
+| 3 | Mengirim `/cek` dengan kode invoice yang ada | Rincian pesanan tampil | Berhasil. `/cek TLK-3347` menampilkan rincian pesanan, termasuk catatan. |
+| 4 | Mengirim `/cek TLK-0000` | "Pesanan TLK-0000 tidak ditemukan." | Berhasil. Bot membalas sesuai harapan. |
+| 5 | Mengirim `/pesanan` dari akun lain | "Perintah ini hanya untuk admin." | Berhasil. Akun anggota kelompok ditolak dan data tidak ditampilkan. |
+| 6 | Mengisi `TELEGRAM_CHAT_ID` yang salah, lalu membuat pesanan | Pesanan tersimpan dan kegagalan tercatat di terminal | Berhasil. TLK-4087 tersimpan (HTTP 201), terminal mencatat `HTTP 400 Bad Request: chat not found`. |
 
 ![Pesanan tetap berhasil saat notifikasi gagal](../docs/screenshots/week14/notifikasi-gagal.png)
 
@@ -105,7 +105,9 @@ Seluruh 242 tes lulus, termasuk 18 tes baru untuk Telegram. Tes memakai tiruan T
 - **Kegagalan Telegram tidak memengaruhi proses bisnis.** Notifikasi dikirim setelah pesanan tersimpan dan kesalahannya ditangani terpisah.
 - **Keterbatasan:** notifikasi yang gagal tidak dikirim ulang. Admin tetap dapat melihat pesanan tersebut di panel admin atau melalui `/pesanan`.
 - **Hak akses mengikuti chat.** Jika `TELEGRAM_CHAT_ID` diisi ID grup, semua anggota grup dapat memakai perintah bot.
-- **Kendala selama pengerjaan:** _(isi jika ada)_
+- **Kendala selama pengerjaan:**
+  - Token bot sempat terlihat pada screenshot BotFather. Token tersebut dicabut dengan `/revoke` di BotFather dan diganti token baru, lalu screenshot ditutup ulang dengan kotak penuh.
+  - Vitest sempat gagal dengan pesan "failed to find the runner" saat terminal dibuka dengan huruf drive kecil (`d:`). Masalah selesai setelah terminal dibuka di `D:`.
 
 ## 9. Kesimpulan
 
