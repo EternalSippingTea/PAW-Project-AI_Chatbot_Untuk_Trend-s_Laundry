@@ -18,6 +18,12 @@ module.exports = {
                 error: 'Username dan password wajib diisi.'
             });
         }
+        if (username.length > 100 || password.length > 200) {
+            return res.status(400).json({
+                success: false,
+                error: 'Username atau password terlalu panjang.'
+            });
+        }
 
         const expectedUsername = typeof config.ADMIN_USERNAME === 'string'
             ? config.ADMIN_USERNAME.trim()

@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph UD["«device» Perangkat Pengguna"]
+        subgraph WB["«execution environment» Web Browser"]
+            homejs["«artifact»<br/>home.js"]
+            pemjs["«artifact»<br/>pemesanan.js"]
+            admjs["«artifact»<br/>admin.js"]
+            css["«artifact»<br/>styles.css"]
+        end
+    end
+
+    subgraph AS["«device» Application Server"]
+        subgraph NR["«execution environment» Node.js Runtime"]
+            views["«artifact»<br/>views/*.ejs"]
+            env["«artifact»<br/>.env"]
+            app["«artifact»<br/>app.js (Express)"]
+            store["«component»<br/>MemoryStore (session)"]
+        end
+    end
+
+    subgraph DS["«device» Database Server"]
+        subgraph PG["«database» PostgreSQL"]
+            tprod["«artifact»<br/>tabel produk"]
+            tpes["«artifact»<br/>tabel pesanan"]
+            tmem["«artifact»<br/>tabel member"]
+        end
+    end
+
+    subgraph GC["«cloud» Google Cloud"]
+        gl["Generative Language API"]
+    end
+
+    WB -- "HTTP :3000" --> app
+    app -- "TCP :5432 (pg / Sequelize)" --> PG
+    app -- "HTTPS (x-goog-api-key)" --> gl

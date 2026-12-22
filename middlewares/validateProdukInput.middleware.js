@@ -1,3 +1,5 @@
+const { sanitizeText } = require('../utils/sanitize');
+
 function validateProduk(body, isUpdate = false) {
     const errors = {};
     const values = {};
@@ -13,7 +15,7 @@ function validateProduk(body, isUpdate = false) {
     // 1. Validasi Nama Layanan: Tidak boleh angka & minimal 4 huruf
     const hasNama = Object.prototype.hasOwnProperty.call(body, 'nama');
     if (!isUpdate || hasNama) {
-        const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
+        const nama = typeof body.nama === 'string' ? sanitizeText(body.nama) : '';
         if (!nama) {
             errors.nama = 'Nama layanan wajib diisi.';
         } else if (/\d/.test(nama)) {
@@ -37,7 +39,10 @@ function validateProduk(body, isUpdate = false) {
             : body.harga;
         const harga = Number(rawHarga);
 
-        if (rawHarga === '' || rawHarga === null || rawHarga === undefined || Number.isNaN(harga)) {
+        // Tolak tipe selain number/string: Number(true) = 1, Number([5000]) = 5000.
+        if (rawHarga !== undefined && rawHarga !== null && typeof rawHarga !== 'number' && typeof rawHarga !== 'string') {
+            errors.harga = 'Harga layanan harus berupa angka.';
+        } else if (rawHarga === '' || rawHarga === null || rawHarga === undefined || Number.isNaN(harga)) {
             errors.harga = 'Harga layanan wajib diisi.';
         } else if (!Number.isFinite(harga) || harga <= 0) {
             errors.harga = 'Harga layanan harus lebih dari Rp 0.';
@@ -53,7 +58,7 @@ function validateProduk(body, isUpdate = false) {
     // 3. Validasi Satuan (contoh: kg)
     const hasSatuan = Object.prototype.hasOwnProperty.call(body, 'satuan');
     if (!isUpdate || hasSatuan) {
-        const satuan = typeof body.satuan === 'string' ? body.satuan.trim() : '';
+        const satuan = typeof body.satuan === 'string' ? sanitizeText(body.satuan, { stripTags: true }) : '';
         if (!satuan) {
             errors.satuan = 'Satuan layanan wajib diisi (contoh: kg).';
         } else if (satuan.length < 2) {
@@ -70,7 +75,7 @@ function validateProduk(body, isUpdate = false) {
     // 4. Validasi Estimasi (contoh: 2-3 hari, 24 jam)
     const hasEstimasi = Object.prototype.hasOwnProperty.call(body, 'estimasi');
     if (!isUpdate || hasEstimasi) {
-        const estimasi = typeof body.estimasi === 'string' ? body.estimasi.trim() : '';
+        const estimasi = typeof body.estimasi === 'string' ? sanitizeText(body.estimasi, { stripTags: true }) : '';
         if (!estimasi) {
             errors.estimasi = 'Estimasi pengerjaan wajib diisi (contoh: 2-3 hari, 24 jam).';
         } else if (estimasi.length < 3) {
@@ -85,7 +90,9 @@ function validateProduk(body, isUpdate = false) {
     // 5. Validasi Deskripsi (opsional)
     const hasDeskripsi = Object.prototype.hasOwnProperty.call(body, 'deskripsi');
     if (hasDeskripsi) {
-        const deskripsi = typeof body.deskripsi === 'string' ? body.deskripsi.trim() : '';
+        const deskripsi = typeof body.deskripsi === 'string'
+            ? sanitizeText(body.deskripsi, { multiline: true, stripTags: true })
+            : '';
         if (deskripsi && deskripsi.length < 5) {
             errors.deskripsi = 'Deskripsi minimal 5 karakter jika diisi.';
         } else if (deskripsi.length > 1000) {

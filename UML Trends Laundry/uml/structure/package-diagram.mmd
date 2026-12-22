@@ -1,0 +1,43 @@
+flowchart TB
+    subgraph tests["tests/"]
+        unit["unit/"]
+        integration["integration/"]
+        fixtures["fixtures/"]
+        setup["setup/"]
+    end
+    public["public/"]
+
+    app["app.js"]
+    routes["routes/"]
+    controllers["controllers/"]
+    views["views/"]
+    middlewares["middlewares/"]
+    services["services/"]
+    migrations["migrations/"]
+    models["models/"]
+    utils["utils/"]
+    config["config/"]
+
+    tests -. "«test»" .-> app
+
+    app -. "«import»" .-> routes
+    app -. "«import»" .-> middlewares
+    app -. "«import»" .-> models
+    app -. "«import»" .-> config
+
+    routes -. "«import»" .-> controllers
+    routes -. "«render»" .-> views
+    routes -. "«import»" .-> middlewares
+
+    controllers -. "«import»" .-> services
+    controllers -. "«import»" .-> utils
+    controllers -. "«import»" .-> config
+
+    middlewares -. "«import»" .-> utils
+
+    services -. "«import»" .-> models
+    services -. "«import»" .-> utils
+    services -. "«import»" .-> config
+
+    migrations -. "«schema»" .-> models
+    models -. "«import»" .-> config

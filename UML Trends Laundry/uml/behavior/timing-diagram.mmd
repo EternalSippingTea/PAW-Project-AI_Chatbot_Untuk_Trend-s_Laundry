@@ -1,0 +1,29 @@
+gantt
+    title Timing Diagram - Request Chatbot AI (waktu dalam ms, timeout maks. 15.000 ms)
+    dateFormat x
+    axisFormat %S.%L s
+
+    section Browser (home.js)
+    Idle                       : done, b1, 0, 100
+    Menunggu                   : active, b2, 100, 2200
+    Menampilkan                : b3, 2200, 2800
+    Idle                       : done, b4, 2800, 3000
+
+    section Express Server
+    Idle                       : done, e1, 0, 100
+    Validasi                   : e2, 100, 150
+    AmbilProduk                : e3, 150, 200
+    TungguGemini               : active, e4, 200, 2100
+    KirimRespons               : e5, 2100, 2200
+    Idle                       : done, e6, 2200, 3000
+
+    section Gemini API
+    Idle                       : done, g1, 0, 200
+    Generate Jawaban           : active, g2, 200, 2100
+    Idle                       : done, g3, 2100, 3000
+
+    section Pesan
+    POST /api/chat             : milestone, m1, 100, 0ms
+    generateContent            : milestone, m2, 200, 0ms
+    reply                      : milestone, m3, 2100, 0ms
+    200 OK                     : milestone, m4, 2200, 0ms

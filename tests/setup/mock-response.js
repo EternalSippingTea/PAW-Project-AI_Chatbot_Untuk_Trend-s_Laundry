@@ -4,6 +4,11 @@ function createResponse() {
         statusCode: null,
         body: null,
         clearedCookie: null,
+        headers: {},
+        set(name, value) {
+            this.headers[name.toLowerCase()] = value;
+            return this;
+        },
         status(statusCode) {
             this.statusCode = statusCode;
             return this;

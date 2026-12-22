@@ -59,6 +59,24 @@ async function loadServices() {
     }
 }
 
+// Week 13: Gemini sering membalas dengan Markdown (**tebal**, "* " untuk daftar).
+// Tanda itu diubah menjadi elemen <strong> dan bullet memakai text node saja
+// (tanpa innerHTML), sehingga balasan AI tetap tidak bisa menyisipkan HTML.
+function renderAssistantText(target, text) {
+    const normalized = text.replace(/^[ \t]*[*-][ \t]+/gm, '• ');
+    for (const part of normalized.split(/(\*\*[^*\n]+\*\*)/g)) {
+        if (!part) continue;
+        if (/^\*\*[^*\n]+\*\*$/.test(part)) {
+            const strong = document.createElement('strong');
+            strong.className = 'font-semibold text-slate-800';
+            strong.textContent = part.slice(2, -2);
+            target.appendChild(strong);
+        } else {
+            target.appendChild(document.createTextNode(part));
+        }
+    }
+}
+
 function appendMessage(text, isUser = false) {
     if (isUser) {
         const wrapper = document.createElement('div');
@@ -78,7 +96,7 @@ function appendMessage(text, isUser = false) {
         `;
         const message = document.createElement('p');
         message.className = 'text-sm bg-white border border-slate-200 text-slate-700 rounded-xl rounded-tl-sm px-3.5 py-2.5 max-w-[85%] whitespace-pre-line';
-        message.textContent = text;
+        renderAssistantText(message, text);
         wrapper.appendChild(message);
         chatMessages.appendChild(wrapper);
     }
@@ -168,6 +186,15 @@ document.getElementById('chat-form').addEventListener('submit', async event => {
 });
 
 loadServices();
+
+// Tautan "/#chat" di footer membuka chatbot tanpa pindah halaman.
+// (Sebelumnya memakai atribut onclick inline, yang diblokir oleh CSP.)
+document.querySelectorAll('a[href="/#chat"]').forEach(link => {
+    link.addEventListener('click', event => {
+        event.preventDefault();
+        toggleChat(true);
+    });
+});
 
 if (window.location.hash === '#chat') {
     toggleChat(true);

@@ -17,9 +17,12 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
+    "test:security": "vitest run tests/integration/security tests/unit/utils/sanitize.test.js tests/unit/middlewares/validateParams.middleware.test.js",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "test:external": "vitest run --config vitest.external.config.js"
+    "test:external": "vitest run --config vitest.external.config.js",
+    "eval:ai": "node scripts/evaluate-ai.js",
+    "fake:gemini-quota": "node scripts/fake-gemini-quota.js"
   },
   "keywords": [],
   "type": "commonjs",

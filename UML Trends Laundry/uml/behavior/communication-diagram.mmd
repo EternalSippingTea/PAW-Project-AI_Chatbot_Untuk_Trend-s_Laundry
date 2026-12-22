@@ -1,0 +1,24 @@
+flowchart LR
+    M["«actor»<br/>:Member"]
+    PJ[":pemesanan.js"]
+    R[":Router"]
+    RA[":requireMemberAuth"]
+    VC[":validateCreatePesanan"]
+    PC[":PesananController"]
+    MS[":MemberService"]
+    PS[":ProdukService"]
+    PSS[":PesananService"]
+    DB[(":PostgreSQL")]
+
+    M -- "1: kirimPesanan()" --> PJ
+    PJ -- "2: POST /api/pesanan" --> R
+    R -- "3: cek session.memberId" --> RA
+    RA -- "4: next()" --> VC
+    VC -- "5: postPesananPelanggan()" --> PC
+    PC -- "6: getById(memberId)" --> MS
+    MS -- "6.1: SELECT member" --> DB
+    PC -- "7: getAll()" --> PS
+    PS -- "7.1: SELECT produk" --> DB
+    PC -- "8: create(payload)" --> PSS
+    PSS -- "8.1: INSERT pesanan" --> DB
+    PC -. "9: 201 {kode_invoice}" .-> PJ
