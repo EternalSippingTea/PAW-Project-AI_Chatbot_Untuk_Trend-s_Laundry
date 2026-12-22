@@ -11,6 +11,7 @@ Aplikasi web laundry untuk menampilkan layanan dan tarif, membuat pesanan online
 - CRUD layanan atau produk untuk admin.
 - Pengelolaan status pesanan, daftar member, dan berat cucian oleh admin.
 - Chatbot Gemini yang membatasi jawaban pada konteks layanan Trend's Laundry.
+- Bot Telegram untuk admin: notifikasi pesanan baru serta perintah `/pesanan`, `/cek`, dan `/layanan`.
 
 ## Tampilan Website
 
@@ -35,6 +36,7 @@ Simpan tangkapan layar pada folder `docs/screenshots/`, lalu ganti nama file pad
 - EJS untuk template halaman
 - Express Session
 - Google Gemini API
+- Telegram Bot API (long polling)
 - Tailwind CSS dan Font Awesome pada frontend
 - Node.js Test Runner untuk pengujian
 
@@ -42,6 +44,7 @@ Simpan tangkapan layar pada folder `docs/screenshots/`, lalu ganti nama file pad
 
 ```text
 app.js          Bootstrap server Express
+bot/            Long polling dan perintah bot Telegram
 config/         Konfigurasi aplikasi, database, dan Gemini
 controllers/    Handler HTTP untuk halaman, admin, member, produk, pesanan, dan chat
 middlewares/    Autentikasi, validasi input, dan logging
@@ -94,6 +97,10 @@ docs/screenshots/ Tangkapan layar dokumentasi
    SESSION_SECRET=your_random_secret_at_least_32_bytes
    ADMIN_USERNAME=admin
    ADMIN_PASSWORD=your_strong_admin_password
+
+   # Opsional, kosongkan untuk menonaktifkan bot Telegram
+   TELEGRAM_BOT_TOKEN=your_bot_token
+   TELEGRAM_CHAT_ID=your_chat_id
    ```
 
 4. Pastikan database PostgreSQL pada `DB_NAME` sudah dibuat.
@@ -105,7 +112,7 @@ docs/screenshots/ Tangkapan layar dokumentasi
 
 6. Buka `http://localhost:3000`.
 
-Jangan commit file `.env`, API key, atau password database. Untuk development, `SESSION_SECRET` yang belum diisi dapat dibuat secara acak saat proses server dimulai, tetapi harus dikonfigurasi secara eksplisit saat `NODE_ENV=production`.
+Jangan commit file `.env`, token bot, API key, atau password database. Untuk development, `SESSION_SECRET` yang belum diisi dapat dibuat secara acak saat proses server dimulai, tetapi harus dikonfigurasi secara eksplisit saat `NODE_ENV=production`.
 
 ## Migrasi Database Lama
 

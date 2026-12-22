@@ -200,7 +200,7 @@ async function loadOrders() {
         const tbody = document.getElementById('admin-tabel-pesanan');
         tbody.innerHTML = '';
         if (orders.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">${
+            tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">${
                 keyword ? 'Tidak ada pesanan yang cocok dengan pencarian.' : 'Belum ada pesanan.'
             }</td></tr>`;
             return;
@@ -227,6 +227,9 @@ async function loadOrders() {
                     </div>
                 </td>
                 <td class="px-4 py-3 text-slate-600">${escapeHtml(order.layanan)}</td>
+                <td class="px-4 py-3 text-xs text-slate-600">
+                    <div class="min-w-32 max-w-52 max-h-24 overflow-y-auto whitespace-pre-line break-words">${escapeHtml(order.catatan || '-')}</div>
+                </td>
                 <td class="px-4 py-3">
                     <div class="flex items-center gap-1">
                         <input type="text" inputmode="decimal"

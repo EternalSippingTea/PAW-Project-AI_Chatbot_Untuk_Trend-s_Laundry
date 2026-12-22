@@ -4,6 +4,7 @@ const request = require('supertest');
 const ejs = require('ejs');
 const config = require('../../../config');
 const geminiService = require('../../../services/gemini.service');
+const { geminiResult } = require('../../fixtures/gemini');
 const produkService = require('../../../services/produk.service');
 const pesananService = require('../../../services/pesanan.service');
 const { app } = require('../../../app');
@@ -101,7 +102,7 @@ describe('Week 12 — header keamanan dan pertahanan XSS', () => {
     });
 
     it('payload XSS pada chat dikembalikan sebagai data JSON, bukan HTML', async () => {
-        vi.spyOn(geminiService, 'generateReply').mockResolvedValue(`Anda mengirim: ${XSS_PAYLOAD}`);
+        vi.spyOn(geminiService, 'generateReplyWithMetrics').mockResolvedValue(geminiResult(`Anda mengirim: ${XSS_PAYLOAD}`));
 
         const response = await request(app).post('/api/chat').send({ message: XSS_PAYLOAD });
 
@@ -124,6 +125,7 @@ describe('Week 12 — header keamanan dan pertahanan XSS', () => {
         expect(script).toMatch(/searchInfo\.textContent =/);
         expect(script).toMatch(/escapeHtml\(order\.nama_pelanggan\)/);
         expect(script).toMatch(/escapeHtml\(order\.alamat\)/);
+        expect(script).toMatch(/escapeHtml\(order\.catatan/);
     });
 
     it('payload XSS pada pencarian pesanan dikembalikan sebagai data JSON', async () => {
