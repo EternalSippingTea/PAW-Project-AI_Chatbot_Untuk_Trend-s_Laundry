@@ -28,6 +28,8 @@ app.disable('x-powered-by');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+// Logger dipasang paling awal agar request yang ditolak body parser pun tercatat.
+app.use(logger);
 app.use(securityHeaders);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -47,6 +49,7 @@ app.use(logger);
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', routes);
+app.use(errorHandler);
 
 async function start() {
     try {
