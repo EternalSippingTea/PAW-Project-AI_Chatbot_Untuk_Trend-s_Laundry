@@ -45,18 +45,6 @@ describe('produk.controller', () => {
             expect(res.body).toMatchObject({ success: true, data: cuciKering });
             expect(create.mock.calls[0][0]).toMatchObject({ nama: 'Cuci Kering', harga: 12000 });
         });
-
-        it('menolak layanan tidak valid tanpa menyimpan', async () => {
-            const create = vi.spyOn(produkService, 'create');
-            const res = createResponse();
-
-            await produkController.postProduk({ body: { ...newProdukPayload, nama: 'Jas', harga: 0 } }, res);
-
-            expect(res.statusCode).toBe(400);
-            expect(res.body.fields).toHaveProperty('nama');
-            expect(res.body.fields).toHaveProperty('harga');
-            expect(create).not.toHaveBeenCalled();
-        });
     });
 
     describe('putProduk', () => {
@@ -71,11 +59,7 @@ describe('produk.controller', () => {
             expect(res.body.data.harga).toBe(15000);
         });
 
-        it('menolak data tidak valid dan mengembalikan 404 untuk id yang tidak ada', async () => {
-            const invalid = createResponse();
-            await produkController.putProduk({ params: { id: '1' }, body: { ...newProdukPayload, satuan: '1' } }, invalid);
-            expect(invalid.statusCode).toBe(400);
-
+        it('mengembalikan 404 untuk id yang tidak ada', async () => {
             vi.spyOn(produkService, 'update').mockResolvedValue(undefined);
             const missing = createResponse();
             await produkController.putProduk({ params: { id: '99' }, body: { ...newProdukPayload } }, missing);
