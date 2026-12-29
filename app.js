@@ -7,6 +7,7 @@ const { sequelize } = require('./models');
 const logger = require('./middlewares/logger.js');
 const securityHeaders = require('./middlewares/securityHeaders.middleware.js');
 const routes = require('./routes/index.js');
+const telegramBot = require('./bot/polling');
 
 const app = express();
 const sessionSecret = config.SESSION_SECRET || (
@@ -63,6 +64,10 @@ async function start() {
     const server = app.listen(config.PORT, () => {
         console.log(`[${config.ENV}] Server berjalan di http://localhost:${config.PORT}`);
     });
+    // Bot baru dijalankan setelah port berhasil dipakai, supaya server kedua yang
+    // gagal start tidak ikut melakukan polling dengan token yang sama.
+    server.once('listening', () => telegramBot.start());
+    server.once('close', () => telegramBot.stop());
     return server;
 }
 
