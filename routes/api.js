@@ -1,54 +1,50 @@
-const express = require('express');
-const router = express.Router();
-const healthController = require('../controllers/health.controller');
-const adminController = require('../controllers/admin.controller');
-const memberController = require('../controllers/member.controller');
-const memberAdminController = require('../controllers/member-admin.controller');
-const produkController = require('../controllers/produk.controller');
-const pesananController = require('../controllers/pesanan.controller');
-const requireAdminAuth = require('../middlewares/requireAdminAuth.middleware');
-const requireMemberAuth = require('../middlewares/requireMemberAuth.middleware');
-const {
-    validateCreatePesanan,
-    validateUpdatePesanan
-} = require('../middlewares/validatePesananInput.middleware');
-const {
-    validateRegister,
-    validateLogin
-} = require('../middlewares/validateMemberInput.middleware');
-const {
-    validateIdParam,
-    validateKodeInvoiceParam,
-    validateSearchQuery
-} = require('../middlewares/validateParams.middleware');
+const { Produk } = require('../models');
+const toPlainObject = require('../utils/toPlainObject');
 
-router.get('/status', healthController.getStatus);
-router.get('/pesanan/:kodeInvoice', validateKodeInvoiceParam, pesananController.getStatusPesanan);
-
-router.post('/admin/login', adminController.login);
-router.post('/admin/logout', requireAdminAuth, adminController.logout);
-router.get('/admin/session', requireAdminAuth, adminController.getSession);
-router.get('/admin/pesanan/:kodeInvoice', requireAdminAuth, validateKodeInvoiceParam, pesananController.getPesananAdmin);
-router.post('/admin/pesanan', requireAdminAuth, validateCreatePesanan, pesananController.postPesananAdmin);
-router.get('/admin/members', requireAdminAuth, memberAdminController.getMembers);
-
-router.post('/member/register', validateRegister, memberController.register);
-router.post('/member/login', validateLogin, memberController.login);
-router.get('/member/session', requireMemberAuth, memberController.getSession);
-router.post('/member/logout', requireMemberAuth, memberController.logout);
-
-// CRUD Produk
-router.get('/produk', produkController.getProduk);
-router.get('/produk/:id', validateIdParam, produkController.getProdukById);
-router.post('/produk', requireAdminAuth, produkController.postProduk);
-router.put('/produk/:id', requireAdminAuth, validateIdParam, produkController.putProduk);
-router.delete('/produk/:id', requireAdminAuth, validateIdParam, produkController.deleteProduk);
-
-// CRUD Pesanan (Untuk Pegawai/Admin)
-router.get('/pesanan', requireAdminAuth, validateSearchQuery, pesananController.getAllPesanan);
-router.post('/pesanan', requireMemberAuth, validateCreatePesanan, pesananController.postPesananPelanggan);
-router.put('/pesanan/:kodeInvoice', requireAdminAuth, validateKodeInvoiceParam, validateUpdatePesanan, pesananController.putPesanan);
-router.delete('/pesanan/:kodeInvoice', requireAdminAuth, validateKodeInvoiceParam, pesananController.deletePesanan);
-
-module.exports = router;
-
+module.exports = {
+    getAll: async () => {
+        const products = await Produk.findAll({ order: [['id', 'ASC']] });
+        return products.map(toPlainObject);
+    },
+    /**
+     * Mencari layanan berdasarkan nama tanpa membedakan huruf besar dan kecil.
+     * @param {string} nama - Nama layanan yang dipilih pengguna.
+     * @returns {Promise<Object|undefined>} Data layanan, atau undefined jika tidak ada.
+     */
+    findByName: async (nama) => {
+        const target = nama.toLocaleLowerCase('id-ID');
+        const products = await module.exports.getAll();
+        return products.find(product => product.nama.toLocaleLowerCase('id-ID') === target);
+    },
+    getById: async (id) => {
+        return toPlainObject(await Produk.findByPk(id));
+    },
+    create: async (data) => {
+        const produk = await Produk.create({
+            nama: data.nama,
+            deskripsi: data.deskripsi,
+            harga: data.harga,
+            satuan: data.satuan,
+            estimasi: data.estimasi
+        });
+        return toPlainObject(produk);
+    },
+    update: async (id, data) => {
+        const produk = await Produk.findByPk(id);
+        if (!produk) return undefined;
+        await produk.update({
+            nama: data.nama,
+            deskripsi: data.deskripsi,
+            harga: data.harga,
+            satuan: data.satuan,
+            estimasi: data.estimasi
+        });
+        return toPlainObject(produk);
+    },
+    delete: async (id) => {
+        const produk = await Produk.findByPk(id);
+        if (!produk) return 0;
+        await produk.destroy();
+        return 1;
+    }
+};
