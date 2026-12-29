@@ -50,13 +50,20 @@ describe('produk API', () => {
     });
 
     it('admin menambah, memperbarui, dan menghapus layanan', async () => {
-        vi.spyOn(produkService, 'create').mockResolvedValue(cuciKering);
+        const create = vi.spyOn(produkService, 'create').mockResolvedValue(cuciKering);
         const update = vi.spyOn(produkService, 'update').mockResolvedValue({ ...cuciKering, harga: 15000 });
         vi.spyOn(produkService, 'delete').mockResolvedValue(1);
         const agent = await loginAdmin();
 
         const invalid = await agent.post('/api/produk').send({ ...newProdukPayload, nama: 'Cuci 2 Hari' });
         expect(invalid.status).toBe(400);
+        expect(invalid.body.fields).toHaveProperty('nama');
+        expect(create).not.toHaveBeenCalled();
+
+        const invalidUpdate = await agent.put('/api/produk/1').send({ ...newProdukPayload, satuan: '1' });
+        expect(invalidUpdate.status).toBe(400);
+        expect(invalidUpdate.body.fields).toHaveProperty('satuan');
+        expect(update).not.toHaveBeenCalled();
 
         expect((await agent.post('/api/produk').send(newProdukPayload)).status).toBe(201);
 
