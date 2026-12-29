@@ -7,8 +7,6 @@
 
 | Keterangan | Isi |
 | --- | --- |
-| Nama | Farhan Rasyid Mustaqim |
-| NIM | 20240140102 |
 | Repository | https://github.com/EternalSippingTea/PAW-Project-AI_Chatbot_Untuk_Trend-s_Laundry |
 | Tanggal pengujian | 14 Desember 2026 |
 | Provider AI | Google Gemini API (Generative Language API), model `gemini-3.1-flash-lite` |

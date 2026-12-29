@@ -1,6 +1,7 @@
 const pesananService = require('../services/pesanan.service');
 const produkService = require('../services/produk.service');
 const memberService = require('../services/member.service');
+const orderNotificationService = require('../services/orderNotification.service');
 
 async function createPesanan(req, res, status, memberId = null) {
     try {
@@ -26,6 +27,9 @@ async function createPesanan(req, res, status, memberId = null) {
             status
         };
         const newPesanan = await pesananService.create(payload);
+        // Sengaja tanpa await: pesanan sudah tersimpan, jadi respons ke pelanggan
+        // tidak perlu menunggu Telegram. Service ini tidak pernah melempar error.
+        orderNotificationService.notifyNewOrder(newPesanan);
         return res.status(201).json({
             success: true,
             message: 'Pesanan berhasil dibuat.',

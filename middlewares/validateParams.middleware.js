@@ -1,11 +1,11 @@
 const { sanitizeText } = require('../utils/sanitize');
+const { parseKodeInvoice } = require('../utils/kodeInvoice');
 
 // Validasi parameter URL sebelum diteruskan ke controller/database.
 // Tanpa validasi ini, `/api/produk/abc` akan sampai ke PostgreSQL dan
 // menghasilkan error 500 karena kolom `id` bertipe INTEGER.
 
 const MAX_INT_ID = 2147483647; // batas INTEGER PostgreSQL
-const INVOICE_PATTERN = /^TLK[\s-]?(\d{4})$/i;
 
 function validateIdParam(req, res, next) {
     const raw = req.params.id;
@@ -45,16 +45,15 @@ function validateSearchQuery(req, res, next) {
 }
 
 function validateKodeInvoiceParam(req, res, next) {
-    const raw = typeof req.params.kodeInvoice === 'string' ? req.params.kodeInvoice.trim() : '';
-    const match = INVOICE_PATTERN.exec(raw);
-    if (!match) {
+    const kodeInvoice = parseKodeInvoice(req.params.kodeInvoice);
+    if (!kodeInvoice) {
         return res.status(400).json({
             success: false,
             error: 'Format kode invoice tidak valid. Contoh: TLK-1234.'
         });
     }
     // Normalisasi "tlk 1234" / "TLK1234" menjadi format baku "TLK-1234".
-    req.params.kodeInvoice = `TLK-${match[1]}`;
+    req.params.kodeInvoice = kodeInvoice;
     return next();
 }
 
