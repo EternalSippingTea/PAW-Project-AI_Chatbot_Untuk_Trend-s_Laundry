@@ -1,0 +1,37 @@
+{
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "pg": "^8.23.1",
+    "sequelize": "^6.37.8"
+  },
+  "name": "projectcontinue",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:security": "vitest run tests/integration/security tests/unit/utils/sanitize.test.js tests/unit/middlewares/validateParams.middleware.test.js",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "test:external": "vitest run --config vitest.external.config.js",
+    "test:e2e": "vitest run --config vitest.e2e.config.js",
+    "test:load": "node scripts/load-test.js",
+    "eval:ai": "node scripts/evaluate-ai.js",
+    "fake:gemini-quota": "node scripts/fake-gemini-quota.js"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
