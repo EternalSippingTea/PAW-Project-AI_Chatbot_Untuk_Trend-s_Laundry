@@ -39,6 +39,29 @@ describe('pesanan.service', () => {
         expect(create).toHaveBeenNthCalledWith(2, pesananRow);
     });
 
+    it('createWithInvoice mencoba kode lain saat kode invoice sudah dipakai', async () => {
+        const duplicate = Object.assign(new Error('duplicate'), { name: 'SequelizeUniqueConstraintError' });
+        const create = vi.spyOn(Pesanan, 'create')
+            .mockRejectedValueOnce(duplicate)
+            .mockResolvedValue(instance);
+
+        expect(await pesananService.createWithInvoice({ ...row })).toEqual(row);
+        expect(create).toHaveBeenCalledTimes(2);
+        expect(create.mock.calls[1][0].kode_invoice).toMatch(/^TLK-[1-9]\d{3}$/);
+    });
+
+    it('createWithInvoice berhenti setelah 5 bentrokan dan tidak mengulang error lain', async () => {
+        const duplicate = Object.assign(new Error('duplicate'), { name: 'SequelizeUniqueConstraintError' });
+        const create = vi.spyOn(Pesanan, 'create').mockRejectedValue(duplicate);
+        await expect(pesananService.createWithInvoice({ ...row })).rejects.toBe(duplicate);
+        expect(create).toHaveBeenCalledTimes(5);
+
+        create.mockClear();
+        create.mockRejectedValue(new Error('db down'));
+        await expect(pesananService.createWithInvoice({ ...row })).rejects.toThrow('db down');
+        expect(create).toHaveBeenCalledOnce();
+    });
+
     it('update mendukung pembaruan penuh maupun parsial', async () => {
         vi.spyOn(Pesanan, 'findByPk').mockResolvedValue(instance);
 
