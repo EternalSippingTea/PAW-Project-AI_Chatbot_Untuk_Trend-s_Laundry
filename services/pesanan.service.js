@@ -2,6 +2,9 @@ const { Op } = require('sequelize');
 const { Pesanan } = require('../models');
 const toPlainObject = require('../utils/toPlainObject');
 const { escapeLikePattern } = require('../utils/likePattern');
+const { generateKodeInvoice } = require('../utils/kodeInvoice');
+
+const MAX_INVOICE_ATTEMPTS = 5;
 
 const contains = value => ({ [Op.iLike]: `%${escapeLikePattern(value)}%` });
 const startsWith = value => ({ [Op.iLike]: `${escapeLikePattern(value)}%` });
@@ -76,6 +79,24 @@ module.exports = {
             berat_kg: data.berat_kg || null
         });
         return toPlainObject(pesanan);
+    },
+    /**
+     * Menyimpan pesanan baru dengan kode invoice yang dibuat otomatis.
+     * Kode invoice hanya 4 digit, jadi kode acak dapat bentrok dengan pesanan
+     * lama. Jika database menolaknya, penyimpanan diulang dengan kode baru.
+     * @param {Object} data - Data pesanan tanpa `kode_invoice`.
+     * @returns {Promise<Object>} Pesanan yang tersimpan.
+     * @throws {Error} Jika database gagal, atau semua percobaan menghasilkan kode yang sudah dipakai.
+     */
+    createWithInvoice: async (data) => {
+        for (let attempt = 1; ; attempt += 1) {
+            try {
+                return await module.exports.create({ ...data, kode_invoice: generateKodeInvoice() });
+            } catch (error) {
+                const isDuplicate = error.name === 'SequelizeUniqueConstraintError';
+                if (!isDuplicate || attempt === MAX_INVOICE_ATTEMPTS) throw error;
+            }
+        }
     },
     update: async (kode, data) => {
         const pesanan = await Pesanan.findByPk(kode);
