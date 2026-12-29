@@ -1,14 +1,19 @@
 const pesananService = require('../services/pesanan.service');
 const produkService = require('../services/produk.service');
 const memberService = require('../services/member.service');
-const orderNotificationService = require('../services/orderNotification.service');
+const botNotification = require('../bot/notification');
 
+/**
+ * Membuat pesanan untuk pelanggan maupun admin, lalu mengirim respons HTTP.
+ * @param {import('express').Request} req - `req.body` sudah divalidasi middleware.
+ * @param {import('express').Response} res
+ * @param {string} status - Status awal pesanan.
+ * @param {number|null} [memberId] - ID member, atau null jika dibuat oleh admin.
+ * @returns {Promise<void>}
+ */
 async function createPesanan(req, res, status, memberId = null) {
     try {
-        const products = await produkService.getAll();
-        const product = products.find(item =>
-            item.nama.toLocaleLowerCase('id-ID') === req.body.layanan.toLocaleLowerCase('id-ID')
-        );
+        const product = await produkService.findByName(req.body.layanan);
         if (!product) {
             return res.status(400).json({
                 success: false,
@@ -17,19 +22,16 @@ async function createPesanan(req, res, status, memberId = null) {
             });
         }
 
-        const randomNum = Math.floor(1000 + Math.random() * 9000);
-        const payload = {
+        const newPesanan = await pesananService.createWithInvoice({
             ...req.body,
-            kode_invoice: `TLK-${randomNum}`,
             member_id: memberId,
             layanan: product.nama,
             estimasi: product.estimasi,
             status
-        };
-        const newPesanan = await pesananService.create(payload);
+        });
         // Sengaja tanpa await: pesanan sudah tersimpan, jadi respons ke pelanggan
-        // tidak perlu menunggu Telegram. Service ini tidak pernah melempar error.
-        orderNotificationService.notifyNewOrder(newPesanan);
+        // tidak perlu menunggu notifikasi. Fungsi ini tidak pernah melempar error.
+        botNotification.notifyNewOrder(newPesanan);
         return res.status(201).json({
             success: true,
             message: 'Pesanan berhasil dibuat.',
@@ -108,10 +110,7 @@ module.exports = {
     putPesanan: async (req, res) => {
         try {
             if (Object.prototype.hasOwnProperty.call(req.body, 'layanan')) {
-                const products = await produkService.getAll();
-                const product = products.find(item =>
-                    item.nama.toLocaleLowerCase('id-ID') === req.body.layanan.toLocaleLowerCase('id-ID')
-                );
+                const product = await produkService.findByName(req.body.layanan);
                 if (!product) {
                     return res.status(400).json({
                         error: 'Layanan yang dipilih tidak tersedia.',
