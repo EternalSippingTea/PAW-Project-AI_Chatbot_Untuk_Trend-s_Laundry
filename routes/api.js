@@ -13,6 +13,10 @@ const {
     validateUpdatePesanan
 } = require('../middlewares/validatePesananInput.middleware');
 const {
+    validateCreateProduk,
+    validateUpdateProduk
+} = require('../middlewares/validateProdukInput.middleware');
+const {
     validateRegister,
     validateLogin
 } = require('../middlewares/validateMemberInput.middleware');
@@ -23,6 +27,7 @@ const {
 } = require('../middlewares/validateParams.middleware');
 
 router.get('/status', healthController.getStatus);
+router.get('/metrics', requireAdminAuth, healthController.getMetrics);
 router.get('/pesanan/:kodeInvoice', validateKodeInvoiceParam, pesananController.getStatusPesanan);
 
 router.post('/admin/login', adminController.login);
@@ -40,8 +45,8 @@ router.post('/member/logout', requireMemberAuth, memberController.logout);
 // CRUD Produk
 router.get('/produk', produkController.getProduk);
 router.get('/produk/:id', validateIdParam, produkController.getProdukById);
-router.post('/produk', requireAdminAuth, produkController.postProduk);
-router.put('/produk/:id', requireAdminAuth, validateIdParam, produkController.putProduk);
+router.post('/produk', requireAdminAuth, validateCreateProduk, produkController.postProduk);
+router.put('/produk/:id', requireAdminAuth, validateIdParam, validateUpdateProduk, produkController.putProduk);
 router.delete('/produk/:id', requireAdminAuth, validateIdParam, produkController.deleteProduk);
 
 // CRUD Pesanan (Untuk Pegawai/Admin)

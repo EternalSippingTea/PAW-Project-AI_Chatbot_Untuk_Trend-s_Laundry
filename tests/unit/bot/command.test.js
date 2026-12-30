@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-const telegramService = require('../../../services/telegram.service');
+const telegramApi = require('../../../bot/api');
 const pesananService = require('../../../services/pesanan.service');
 const produkService = require('../../../services/produk.service');
 const { handleMessage } = require('../../../bot/commands');
@@ -10,7 +10,7 @@ describe('perintah bot Telegram', () => {
 
     beforeEach(() => {
         vi.stubEnv('TELEGRAM_CHAT_ID', '42');
-        send = vi.spyOn(telegramService, 'sendMessage').mockResolvedValue({});
+        send = vi.spyOn(telegramApi, 'sendMessage').mockResolvedValue({});
     });
 
     async function reply(text, chatId = 42) {

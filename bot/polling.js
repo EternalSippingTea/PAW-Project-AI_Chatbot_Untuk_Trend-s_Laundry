@@ -1,6 +1,6 @@
 const { setTimeout: sleep } = require('node:timers/promises');
 const telegramConfig = require('../config/telegram');
-const telegramService = require('../services/telegram.service');
+const telegramApi = require('./api');
 const commands = require('./commands');
 
 const POLL_TIMEOUT_SECONDS = 25;
@@ -12,7 +12,7 @@ async function poll(signal) {
     let offset;
     while (!signal.aborted) {
         try {
-            const updates = await telegramService.getUpdates({
+            const updates = await telegramApi.getUpdates({
                 offset,
                 timeoutSeconds: POLL_TIMEOUT_SECONDS,
                 signal

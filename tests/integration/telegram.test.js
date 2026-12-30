@@ -10,7 +10,7 @@ const { orderPayload } = require('../fixtures/pesanan');
 const TOKEN = '123:rahasia';
 
 // Hanya jaringan ke Telegram dan database yang ditiru; controller, notifikasi,
-// dan TelegramService yang dijalankan adalah kode asli.
+// dan klien API bot yang dijalankan adalah kode asli.
 describe('notifikasi Telegram saat pesanan dibuat', () => {
     const original = {};
     let agent;

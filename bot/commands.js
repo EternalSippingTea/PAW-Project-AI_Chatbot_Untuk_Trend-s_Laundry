@@ -1,9 +1,9 @@
 const telegramConfig = require('../config/telegram');
-const telegramService = require('../services/telegram.service');
+const telegramApi = require('./api');
 const pesananService = require('../services/pesanan.service');
 const produkService = require('../services/produk.service');
 const { parseKodeInvoice } = require('../utils/kodeInvoice');
-const { formatOrder } = require('../utils/orderMessage');
+const { formatOrder } = require('./orderMessage');
 
 const FINISHED_STATUS = 'Pesanan Sudah Diambil';
 const MAX_LISTED_ORDERS = 10;
@@ -68,7 +68,7 @@ async function handleMessage(message) {
     if (!match) return;
     const chatId = String(message.chat.id);
     const reply = await buildReply(match[1].toLowerCase(), match[2] || '', chatId);
-    await telegramService.sendMessage(chatId, reply);
+    await telegramApi.sendMessage(chatId, reply);
 }
 
 module.exports = { handleMessage };

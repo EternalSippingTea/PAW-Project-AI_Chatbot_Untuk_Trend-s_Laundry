@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-const telegramService = require('../../../services/telegram.service');
+const telegramApi = require('../../../bot/api');
 const commands = require('../../../bot/commands');
 const polling = require('../../../bot/polling');
 
-const { TelegramError } = telegramService;
+const { TelegramError } = telegramApi;
 
 // Meniru long polling yang masih menunggu pesan sampai dihentikan.
 const waitForever = ({ signal }) => new Promise((resolve, reject) => {
@@ -16,7 +16,7 @@ describe('long polling Telegram', () => {
 
     beforeEach(() => {
         vi.stubEnv('TELEGRAM_BOT_TOKEN', '123:rahasia');
-        getUpdates = vi.spyOn(telegramService, 'getUpdates').mockImplementation(waitForever);
+        getUpdates = vi.spyOn(telegramApi, 'getUpdates').mockImplementation(waitForever);
         errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     });
 
